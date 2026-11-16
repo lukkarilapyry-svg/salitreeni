@@ -12,7 +12,9 @@ Kevyt treenipäiväkirja ja voimaohjelma puhelimeen. Pelkät staattiset tiedosto
 | Veto | Ylätalja 3×8–10 | Kaapelisoutu 3×8–10 | Yhden käden kanto |
 | Lisä | Kasvoveto 2×12–15 | Etureisilaite 2×10–12 | Lintukoira + liikkuvuus |
 
-Rytmi A → C → B. Jokaisen liikkeen voi vaihtaa ⇄-napista vaihtoehtoon, ja valinta jää muistiin.
+Rytmi A → C → B. Jokaisen liikkeen voi vaihtaa ⇄-napista vaihtoehtoon (esim. vinopenkki käsipainoilla, kulmasoutu tangolla), ja valinta jää muistiin.
+
+Keskivartalo-, liikkuvuus- ja lämmittelyliikkeissä on liikekuva, ja jokaisessa liikkeessä on video-linkki YouTube-hakuun. Aikaliikkeissä (sivulankku, kööpenhamina-lankku) ▶-pitoajastin laskee valmistautumisen, molemmat puolet ja puolen vaihdon, kuittaa sarjan ja käynnistää levon.
 
 **Progressio (tuplaprogressio):** kun kaikki sarjat yltävät toistohaarukan ylärajaan eikä yksikään jäänyt alle kahden varastotoiston → paino nousee. Kaksi kertaa vajaaksi → −10 %.
 **Kuormanhallinta:** 4 ensimmäistä voimatreeniä 2 työsarjalla, tavoite RPE 6–7, "Väsynyt"-valinta = kevyt päivä (−1 sarja, −10 %). Askelkyykyt suositellaan 12 voimatreenin jälkeen.

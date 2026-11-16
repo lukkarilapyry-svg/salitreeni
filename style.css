@@ -225,3 +225,33 @@ details.hist summary div span { font-size: 13px; color: var(--muted); }
 .toggle.on i { background: var(--accent); }
 .toggle.on i::after { transform: translateX(18px); background: var(--accent-ink); }
 .empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+
+/* Liikekuvat ja video */
+.fig { background: var(--surface-2); border-radius: 12px; margin: 10px 0 4px; padding: 6px; display: flex; justify-content: center; }
+.fig .figsvg { width: 100%; max-width: 190px; height: auto; }
+.figsvg { color: var(--text); }
+.figsvg polyline, .figsvg path, .figsvg line { fill: none; stroke: currentColor; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+.figsvg .h { fill: currentColor; }
+.figsvg .mv { stroke: var(--accent-text); }
+.figsvg .arr { stroke: var(--accent-text); stroke-width: 2.5; }
+.figsvg .floor { stroke: var(--line); stroke-width: 2; }
+.figsvg .eq { fill: none; stroke: var(--muted); stroke-width: 2.5; }
+.figsvg .cable { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 4 3; }
+.figsvg .kb { fill: var(--muted); stroke: none; }
+.figsvg .kbh { stroke: var(--muted); stroke-width: 3; }
+.vid { display: inline-block; margin-top: 8px; color: var(--accent-text); font-weight: 600; text-decoration: none; }
+.flow .steps li { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); }
+.flow .steps li:last-child { border-bottom: 0; }
+.flow .step { flex: 1; align-items: center; }
+.flow .step .st { flex: 1; }
+.sfig { flex: none; width: 96px; background: var(--surface-2); border-radius: 8px; padding: 2px; }
+.sfig .figsvg { display: block; width: 100%; height: auto; }
+.vid.sm, .vid-ph { flex: none; width: 34px; height: 34px; margin: 0; display: grid; place-items: center; border-radius: 10px; background: var(--surface-2); font-size: 12px; }
+.vid-ph { background: none; }
+
+/* Kehonpaino- ja aikaliikkeet */
+.set.now { grid-template-columns: 22px 1fr 58px; }
+.set.timed { grid-template-columns: 22px 1fr 58px 58px; }
+.tag { grid-column: 2 / -2; }
+.play { height: 48px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-size: 18px; font-weight: 800; }
+.timer.hold .t-bar i { background: var(--c); }

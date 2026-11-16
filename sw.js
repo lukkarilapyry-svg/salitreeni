@@ -1,6 +1,6 @@
 // Päivitä versio aina kun julkaiset muutoksia, niin puhelin hakee uudet tiedostot.
-const CACHE = 'salitreeni-v1';
-const ASSETS = ['./', './index.html', './app.js', './style.css', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const CACHE = 'salitreeni-v2';
+const ASSETS = ['./', './index.html', './app.js', './figs.js', './style.css', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

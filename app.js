@@ -7,84 +7,86 @@
    ========================================================================= */
 const EX = {
   // --- Lantiosarana
-  deadlift:    { name: 'Maastaveto', sets: 3, reps: [5, 6], start: 90, inc: 5, rest: 180, rpe: '6–7', warmup: true,
+  deadlift:    { name: 'Maastaveto', q: 'conventional deadlift technique', sets: 3, reps: [5, 6], start: 90, inc: 5, rest: 180, rpe: '6–7', warmup: true,
                  cue: 'Tanko säären lähellä, lavat tangon päällä. Kiristä selkä ennen vetoa ja työnnä lattiaa pois. Jätä 3–4 toistoa varastoon.' },
-  trapbar:     { name: 'Trap bar -maastaveto', sets: 3, reps: [5, 6], start: 100, inc: 5, rest: 180, rpe: '6–7', warmup: true,
+  trapbar:     { name: 'Trap bar -maastaveto', q: 'trap bar deadlift technique', sets: 3, reps: [5, 6], start: 100, inc: 5, rest: 180, rpe: '6–7', warmup: true,
                  cue: 'Lantio taakse, rintakehä ylös. Työnnä lattiaa pois jaloilla, lukitse pakaroilla.' },
-  rdl:         { name: 'Romanialainen maastaveto', sets: 3, reps: [6, 8], start: 70, inc: 5, rest: 150, rpe: '6–7',
+  rdl:         { name: 'Romanialainen maastaveto', q: 'romanian deadlift technique', sets: 3, reps: [6, 8], start: 70, inc: 5, rest: 150, rpe: '6–7',
                  cue: 'Polvet kevyesti koukussa, lantio taakse kunnes takareisi venyy. Tanko liukuu reisiä pitkin.' },
-  hipthrust:   { name: 'Lantionnosto laitteessa', sets: 3, reps: [8, 10], start: null, inc: 5, rest: 120, rpe: '7',
+  hipthrust:   { name: 'Lantionnosto laitteessa', q: 'hip thrust machine technique', sets: 3, reps: [8, 10], start: null, inc: 5, rest: 120, rpe: '7',
                  cue: 'Leuka kohti rintaa, kylkiluut alas. Purista pakarat yläasennossa 1 s, älä notkista alaselkää.' },
-  hipthrustbb: { name: 'Lantionnosto tangolla', sets: 3, reps: [8, 10], start: 60, inc: 5, rest: 120, rpe: '7',
+  hipthrustbb: { name: 'Lantionnosto tangolla', q: 'barbell hip thrust technique', sets: 3, reps: [8, 10], start: 60, inc: 5, rest: 120, rpe: '7',
                  cue: 'Lapaluut penkin reunalla, sääret pystyssä yläasennossa. Pito ylhäällä 1 s.' },
   // --- Kyykky
-  squat:       { name: 'Takakyykky', sets: 3, reps: [6, 8], start: 70, inc: 5, rest: 150, rpe: '6–7', warmup: true,
+  squat:       { name: 'Takakyykky', q: 'back squat technique', sets: 3, reps: [6, 8], start: 70, inc: 5, rest: 150, rpe: '6–7', warmup: true,
                  cue: 'Tukeva keskivartalo, polvet varpaiden suuntaan. Syvyys sen mukaan, missä selkä pysyy neutraalina.' },
-  goblet:      { name: 'Goblet-kyykky', sets: 3, reps: [8, 10], start: 24, inc: 2, rest: 90, rpe: '7',
+  goblet:      { name: 'Goblet-kyykky', q: 'goblet squat technique', sets: 3, reps: [8, 10], start: 24, inc: 2, rest: 90, rpe: '7',
                  cue: 'Kahvakuula tai käsipaino rinnan edessä, kyynärpäät polvien sisäpuolelle ala-asennossa.' },
-  legpress:    { name: 'Jalkaprässi', sets: 3, reps: [8, 10], start: null, inc: 10, rest: 120, rpe: '7',
+  legpress:    { name: 'Jalkaprässi', q: 'leg press technique', sets: 3, reps: [8, 10], start: null, inc: 10, rest: 120, rpe: '7',
                  cue: 'Alaselkä kiinni selkänojassa koko ajan. Laske niin syvälle kuin lantio pysyy paikallaan.' },
-  bulgarian:   { name: 'Bulgarialainen kyykky', sets: 2, reps: [6, 8], start: null, inc: 2, rest: 90, rpe: '7', perSide: true, stage: 2,
+  bulgarian:   { name: 'Bulgarialainen kyykky', q: 'bulgarian split squat technique', sets: 2, reps: [6, 8], start: null, inc: 2, rest: 90, rpe: '7', perSide: true, stage: 2,
                  cue: 'Aloita kehonpainolla. Etujalan kantapää maassa, hallittu lasku. Paino = yhden käsipainon paino.' },
-  lungewalk:   { name: 'Askelkyykkykävely', sets: 2, reps: [8, 10], start: null, inc: 2, rest: 90, rpe: '7', perSide: true, stage: 2,
+  lungewalk:   { name: 'Askelkyykkykävely', q: 'walking lunges technique', sets: 2, reps: [8, 10], start: null, inc: 2, rest: 90, rpe: '7', perSide: true, stage: 2,
                  cue: 'Rauhallinen tahti, takapolvi lähelle lattiaa. Aloita kehonpainolla, sitten käsipainot.' },
-  legext:      { name: 'Etureisilaite', sets: 2, reps: [10, 12], start: null, inc: 5, rest: 75, rpe: '7–8',
+  legext:      { name: 'Etureisilaite', q: 'leg extension machine technique', sets: 2, reps: [10, 12], start: null, inc: 5, rest: 75, rpe: '7–8',
                  cue: 'Pito yläasennossa 1 s, lasku 2–3 s.' },
   // --- Työntö
-  bench:       { name: 'Penkkipunnerrus', sets: 3, reps: [6, 8], start: 70, inc: 2.5, rest: 150, rpe: '6–7', warmup: true,
+  bench:       { name: 'Penkkipunnerrus', q: 'bench press technique', sets: 3, reps: [6, 8], start: 70, inc: 2.5, rest: 150, rpe: '6–7', warmup: true,
                  cue: 'Lapaluut alas ja yhteen, jalat tukevasti maassa. Tanko rinnalle hallitusti, ei pomppua.' },
-  dbbench:     { name: 'Käsipainopenkki', sets: 3, reps: [6, 8], start: 25, inc: 2.5, rest: 120, rpe: '6–7', db: true,
+  dbbench:     { name: 'Käsipainopenkki', q: 'dumbbell bench press technique', sets: 3, reps: [6, 8], start: 25, inc: 2.5, rest: 120, rpe: '6–7', db: true,
                  cue: 'Kyynärpäät noin 45° vartalosta. Paino on yhden käsipainon paino.' },
-  inclinedb:   { name: 'Vinopenkki käsipainoilla', sets: 3, reps: [6, 8], start: 25, inc: 2.5, rest: 120, rpe: '6–7', db: true,
+  inclinedb:   { name: 'Vinopenkki käsipainoilla', q: 'incline dumbbell press technique', sets: 3, reps: [6, 8], start: 25, inc: 2.5, rest: 120, rpe: '6–7', db: true,
                  cue: 'Penkki noin 30°. Lapaluut alas ja taakse. Paino on yhden käsipainon paino.' },
   // --- Veto
-  latpull:     { name: 'Ylätalja', sets: 3, reps: [8, 10], start: null, inc: 5, rest: 120, rpe: '7',
+  latpull:     { name: 'Ylätalja', q: 'lat pulldown technique', sets: 3, reps: [8, 10], start: null, inc: 5, rest: 120, rpe: '7',
                  cue: 'Rintakehä ylös, vedä kyynärpäät kylkiin. Hallittu paluu, ei heilumista.' },
-  chinup:      { name: 'Leuanveto', sets: 3, reps: [4, 8], start: null, inc: 2.5, rest: 120, rpe: '7', bw: true,
+  chinup:      { name: 'Leuanveto', q: 'chin up technique', sets: 3, reps: [4, 8], start: null, inc: 2.5, rest: 120, rpe: '7', bw: true,
                  cue: 'Täysi suoristus alhaalla, leuka tangon yli. Tarvittaessa kuminauha-avustus. Kg = lisäpaino.' },
-  chestrow:    { name: 'Rintatuettu soutu', sets: 3, reps: [8, 10], start: null, inc: 2.5, rest: 120, rpe: '7',
+  chestrow:    { name: 'Rintatuettu soutu', q: 'chest supported row technique', sets: 3, reps: [8, 10], start: null, inc: 2.5, rest: 120, rpe: '7',
                  cue: 'Rinta kiinni tuessa, vedä lapaluut yhteen. Ei kuormita alaselkää.' },
-  cablerow:    { name: 'Istuva kaapelisoutu', sets: 3, reps: [8, 10], start: null, inc: 5, rest: 120, rpe: '7',
+  cablerow:    { name: 'Istuva kaapelisoutu', q: 'seated cable row technique', sets: 3, reps: [8, 10], start: null, inc: 5, rest: 120, rpe: '7',
                  cue: 'Selkä pysyy pystyssä, vedä kahva vatsaan ja lapaluut yhteen. Ei heilautusta lantiosta.' },
-  dbrow:       { name: 'Yhden käden käsipainosoutu', sets: 3, reps: [8, 10], start: null, inc: 2.5, rest: 90, rpe: '7', perSide: true,
+  bbrow:       { name: 'Kulmasoutu tangolla', q: 'barbell bent over row technique', sets: 3, reps: [8, 10], start: null, inc: 2.5, rest: 120, rpe: '7',
+                 cue: 'Lantio taakse, selkä neutraali noin 45° kulmassa. Vedä tanko alavatsaan, kyynärpäät taakse. Ylävartalo ei nouse vedon aikana.' },
+  dbrow:       { name: 'Yhden käden käsipainosoutu', q: 'one arm dumbbell row technique', sets: 3, reps: [8, 10], start: null, inc: 2.5, rest: 90, rpe: '7', perSide: true,
                  cue: 'Toinen käsi ja polvi penkillä, selkä suorana. Vedä käsipaino lonkkaa kohti.' },
-  facepull:    { name: 'Kasvoveto (face pull)', sets: 2, reps: [12, 15], start: null, inc: 2.5, rest: 60, rpe: '7',
+  facepull:    { name: 'Kasvoveto (face pull)', q: 'face pull technique', sets: 2, reps: [12, 15], start: null, inc: 2.5, rest: 60, rpe: '7',
                  cue: 'Köysi kasvoja kohti, kyynärpäät korkealla ja ulospäin. Hartioiden terveysliike.' },
   // --- Keskivartalo
-  deadbug:     { name: 'Dead bug', sets: 3, reps: [6, 10], start: null, inc: 0, rest: 45, rpe: '7', bw: true, perSide: true,
+  deadbug:     { name: 'Dead bug', q: 'dead bug exercise', noW: true, sets: 3, reps: [6, 10], start: null, inc: 0, rest: 45, rpe: '7', bw: true, perSide: true,
                  cue: 'Alaselkä painuu lattiaan koko ajan. Pitkä uloshengitys, kun raaja ojentuu.' },
-  pallof:      { name: 'Pallof-punnerrus', sets: 3, reps: [8, 12], start: null, inc: 2.5, rest: 45, rpe: '7', perSide: true,
+  pallof:      { name: 'Pallof-punnerrus', q: 'pallof press', sets: 3, reps: [8, 12], start: null, inc: 2.5, rest: 45, rpe: '7', perSide: true,
                  cue: 'Kaapeli tai kuminauha sivulta. Punnerra kädet suoraksi ja vastusta kiertoa, pito 2 s.' },
-  sideplank:   { name: 'Sivulankku', sets: 3, reps: [20, 40], unit: 's', start: null, inc: 0, rest: 45, rpe: '7', bw: true, perSide: true,
+  sideplank:   { name: 'Sivulankku', q: 'forearm side plank', noW: true, sets: 3, reps: [20, 40], unit: 's', start: null, inc: 0, rest: 45, rpe: '7', bw: true, perSide: true,
                  cue: 'Kyynärpää olkapään alla, vartalo suorassa linjassa. Lantio ylhäällä.' },
-  copenhagen:  { name: 'Kööpenhamina-lankku (polvituki)', sets: 2, reps: [15, 30], unit: 's', start: null, inc: 0, rest: 45, rpe: '7', bw: true, perSide: true,
+  copenhagen:  { name: 'Kööpenhamina-lankku (polvituki)', q: 'copenhagen plank short lever', noW: true, sets: 2, reps: [15, 30], unit: 's', start: null, inc: 0, rest: 45, rpe: '7', bw: true, perSide: true,
                  cue: 'Ylempi polvi penkillä, alempi jalka irti lattiasta. Lähentäjät töihin.' },
-  suitcase:    { name: 'Yhden käden kanto', sets: 3, reps: [20, 30], unit: 'm', start: 16, inc: 4, rest: 60, rpe: '7', perSide: true,
+  suitcase:    { name: 'Yhden käden kanto', q: 'suitcase carry exercise', sets: 3, reps: [20, 30], unit: 'm', start: 16, inc: 4, rest: 60, rpe: '7', perSide: true,
                  cue: 'Kahvakuula toisessa kädessä, vartalo ei kallistu. Rauhallinen kävely, hartiat alhaalla.' },
-  birddog:     { name: 'Lintukoira', sets: 2, reps: [6, 8], start: null, inc: 0, rest: 30, rpe: '6', bw: true, perSide: true,
+  birddog:     { name: 'Lintukoira', q: 'bird dog exercise', noW: true, sets: 2, reps: [6, 8], start: null, inc: 0, rest: 30, rpe: '6', bw: true, perSide: true,
                  cue: 'Vastakkainen käsi ja jalka suoraksi, pito 3 s. Lantio ei kierry.' },
 };
 
 const FLOWS = {
   warmup_ab: { name: 'Alkulämmittely', time: '6–8 min', steps: [
-    '5 min kevyt soutulaite tai pyörä',
-    'Kissa–kameli × 8',
-    'Lonkankoukistajan venytys 30 s / puoli',
-    'Lintukoira × 5 / puoli',
-    'Kuminauhaveto rinnan edessä × 15',
+    { t: '5 min kevyt soutulaite tai pyörä' },
+    { t: 'Kissa–kameli × 8', fig: 'catcow', q: 'cat cow stretch' },
+    { t: 'Lonkankoukistajan venytys 30 s / puoli', fig: 'hipflexor', q: 'half kneeling hip flexor stretch' },
+    { t: 'Lintukoira × 5 / puoli', fig: 'birddog', q: 'bird dog exercise' },
+    { t: 'Kuminauhaveto rinnan edessä × 15', fig: 'pullapart', q: 'band pull apart' },
   ] },
   warmup_c: { name: 'Herättely', time: '5 min', steps: [
-    '3 min kevyt soutulaite, pyörä tai kävely',
-    'Kissa–kameli × 8',
-    'Lantion kallistukset selinmakuulla × 10',
-    'Karhuryömintä paikallaan 3 × 10 s',
+    { t: '3 min kevyt soutulaite, pyörä tai kävely' },
+    { t: 'Kissa–kameli × 8', fig: 'catcow', q: 'cat cow stretch' },
+    { t: 'Lantion kallistukset selinmakuulla × 10', fig: 'pelvictilt', q: 'supine pelvic tilt' },
+    { t: 'Karhupito 3 × 10 s (polvet irti lattiasta)', fig: 'bear', q: 'bear plank hold' },
   ] },
   cooldown_c: { name: 'Liikkuvuus ja rauhoittuminen', time: '8–10 min', steps: [
-    'World’s greatest stretch × 5 / puoli',
-    '90/90-lonkkakierto 60 s / puoli',
-    'Rintarangan kierto kylkimakuulla × 8 / puoli',
-    'Lapsen asento 60 s',
-    'Palleahengitys selinmakuulla 3 min: sisään 4 s, ulos 6–8 s',
+    { t: 'World’s greatest stretch × 5 / puoli', fig: 'wgs', q: 'worlds greatest stretch' },
+    { t: '90/90-lonkkakierto 60 s / puoli', fig: 'hip9090', q: '90 90 hip stretch' },
+    { t: 'Rintarangan kierto kylkimakuulla × 8 / puoli', fig: 'openbook', q: 'side lying open book thoracic rotation' },
+    { t: 'Lapsen asento 60 s', fig: 'child', q: 'child pose' },
+    { t: 'Palleahengitys selinmakuulla 3 min: sisään 4 s, ulos 6–8 s', fig: 'breathing', q: 'diaphragmatic breathing supine' },
   ] },
 };
 
@@ -93,8 +95,8 @@ const SESSIONS = {
     { flow: 'warmup_ab' },
     { slot: 'Lantiosarana', options: ['deadlift', 'trapbar', 'rdl'] },
     { slot: 'Kyykky', options: ['squat', 'goblet', 'legpress'] },
-    { slot: 'Työntö', options: ['bench', 'dbbench'] },
-    { slot: 'Veto', options: ['latpull', 'chinup', 'chestrow'] },
+    { slot: 'Työntö', options: ['bench', 'inclinedb', 'dbbench'] },
+    { slot: 'Veto', options: ['latpull', 'bbrow', 'chinup', 'chestrow'] },
     { slot: 'Lisäliike', options: ['facepull', 'pallof'] },
   ] },
   B: { name: 'Voima B', time: '~50 min', items: [
@@ -102,7 +104,7 @@ const SESSIONS = {
     { slot: 'Lantiosarana', options: ['hipthrust', 'hipthrustbb', 'rdl'] },
     { slot: 'Kyykky', options: ['legpress', 'goblet', 'bulgarian', 'lungewalk', 'squat'] },
     { slot: 'Työntö', options: ['inclinedb', 'dbbench', 'bench'] },
-    { slot: 'Veto', options: ['cablerow', 'dbrow', 'chestrow'] },
+    { slot: 'Veto', options: ['cablerow', 'bbrow', 'dbrow', 'chestrow'] },
     { slot: 'Lisäliike', options: ['legext', 'facepull'] },
   ] },
   C: { name: 'Keskivartalo & liikkuvuus', time: '~35 min', items: [
@@ -378,10 +380,17 @@ function vWorkout() {
 function vFlow(it, i) {
   const f = FLOWS[it.flow];
   const done = it.checked.length === f.steps.length;
+  const li = (st, k) => `
+    <li>
+      <button class="step ${it.checked.includes(k) ? 'on' : ''}" data-act="step" data-i="${i}" data-k="${k}">
+        <span class="box"></span><span class="st">${esc(st.t)}</span>${st.fig && FIG[st.fig] ? `<span class="sfig">${FIG[st.fig]}</span>` : ''}
+      </button>
+      ${st.q ? `<a class="vid sm" href="${ytUrl(st.q)}" target="_blank" rel="noopener" aria-label="Video: ${esc(st.t)}">▶</a>` : '<span class="vid-ph"></span>'}
+    </li>`;
   return `
     <article class="card flow ${done ? 'ex complete' : ''}">
       <div class="slot">${f.time}</div><h3>${f.name}</h3>
-      <ul class="steps">${f.steps.map((t, k) => `<li><button class="step ${it.checked.includes(k) ? 'on' : ''}" data-act="step" data-i="${i}" data-k="${k}"><span class="box"></span><span>${esc(t)}</span></button></li>`).join('')}</ul>
+      <ul class="steps">${f.steps.map(li).join('')}</ul>
     </article>`;
 }
 
@@ -412,12 +421,13 @@ function vEx(it, i, a) {
         ${def.options.length > 1 ? `<button class="icon" data-act="swap" data-i="${i}" aria-label="Vaihda liike">⇄</button>` : ''}
       </div>
       ${swap}
+      ${FIG[it.ex] ? `<div class="fig">${FIG[it.ex]}</div>` : ''}
       <div class="target num">${parts.join(' · ')}</div>
       ${p.note ? `<div class="note ${p.note.k}">${esc(p.note.t)}</div>` : ''}
       ${stageHint}
       ${lastLine}
       ${warm ? `<div class="warm num">${warm}</div>` : ''}
-      <details class="cue"><summary>Tekniikka · tavoite RPE ${ex.rpe}</summary><p>${esc(ex.cue)}</p></details>
+      <details class="cue"><summary>Tekniikka ja video · tavoite RPE ${ex.rpe}</summary><p>${esc(ex.cue)}</p><a class="vid" href="${ytUrl(ex.q || ex.name)}" target="_blank" rel="noopener">▶ Katso video (YouTube)</a></details>
       <div class="sets">${it.sets.map((s, j) => setRow(ex, s, i, j)).join('')}</div>
       <div class="row-actions">
         <button class="link" data-act="addset" data-i="${i}">+ sarja</button>
@@ -428,11 +438,16 @@ function vEx(it, i, a) {
 
 function setRow(ex, s, i, j) {
   const rir = RIR.find(([v]) => v === s.rpe);
+  const timed = ex.unit === 's';
+  const kg = ex.noW ? '' : `<label class="fld"><input inputmode="decimal" enterkeyhint="next" data-f="w" data-i="${i}" data-j="${j}" value="${esc(s.w)}" placeholder="${ex.bw ? '+kg' : 'kg'}" aria-label="Paino sarja ${j + 1}"><span>kg</span></label>`;
+  const play = timed ? (s.done ? '<span></span>' : `<button class="play" data-act="hold" data-i="${i}" data-j="${j}" aria-label="Käynnistä pitoajastin">▶</button>`) : '';
+  const unit = timed ? 's' : ex.unit === 'm' ? 'm' : ex.noW ? (ex.perSide ? 'toist. / puoli' : 'toistoa') : '×';
   return `
-    <div class="set ${s.done ? 'done' : ''}">
+    <div class="set ${s.done ? 'done' : ''} ${ex.noW ? 'now' : ''} ${timed ? 'timed' : ''}">
       <span class="n">${j + 1}</span>
-      <label class="fld"><input inputmode="decimal" enterkeyhint="next" data-f="w" data-i="${i}" data-j="${j}" value="${esc(s.w)}" placeholder="${ex.bw ? '+kg' : 'kg'}" aria-label="Paino sarja ${j + 1}"><span>kg</span></label>
-      <label class="fld"><input inputmode="numeric" enterkeyhint="done" data-f="r" data-i="${i}" data-j="${j}" value="${esc(s.r)}" placeholder="${ex.reps[0]}" aria-label="Toistot sarja ${j + 1}"><span>${unitShort(ex)}</span></label>
+      ${kg}
+      <label class="fld"><input inputmode="numeric" enterkeyhint="done" data-f="r" data-i="${i}" data-j="${j}" value="${esc(s.r)}" placeholder="${ex.reps[0]}" aria-label="${timed ? 'Sekunnit' : 'Toistot'} sarja ${j + 1}"><span>${unit}</span></label>
+      ${play}
       <button class="check" data-act="done" data-i="${i}" data-j="${j}" aria-label="Sarja ${j + 1} tehty">✓</button>
       ${s.done && rir ? `<span class="tag">varastossa ${rir[1]}</span>` : ''}
     </div>`;
@@ -577,7 +592,7 @@ function render() {
    LEPOAJASTIN
    ========================================================================= */
 function startTimer(sec, label, ref) {
-  timer = { end: Date.now() + sec * 1000, total: sec, label, ref, wid: state.active?.id, fired: false };
+  timer = { kind: 'rest', end: Date.now() + sec * 1000, total: sec, label, ref, wid: state.active?.id, fired: false };
   saveTimer();
   renderTimer();
 }
@@ -589,10 +604,12 @@ function renderTimer() {
   document.body.classList.add('has-timer');
   el.classList.remove('hidden');
   const set = timerSet();
-  const chips = set ? `<div class="t-rir"><span>Toistoja jäi varastoon?</span>${RIR.map(([v, l]) => `<button class="chip ${set.rpe === v ? 'on' : ''}" data-act="rir" data-v="${v}">${l}</button>`).join('')}</div>` : '';
+  const hold = timer.kind === 'hold';
+  const chips = set && !hold ? `<div class="t-rir"><span>Toistoja jäi varastoon?</span>${RIR.map(([v, l]) => `<button class="chip ${set.rpe === v ? 'on' : ''}" data-act="rir" data-v="${v}">${l}</button>`).join('')}</div>` : '';
+  el.classList.toggle('hold', hold);
   el.innerHTML = `<div class="in">
     <div class="t-row">
-      <div class="t-label"><b id="t-title">Lepo</b><small>${esc(timer.label)}</small></div>
+      <div class="t-label"><b id="t-title">${hold ? timer.phases[timer.pi].l : 'Lepo'}</b><small>${esc(timer.label)}</small></div>
       <div id="t-time" class="t-time">0:00</div>
       <div class="t-btns"><button data-act="t-minus" aria-label="15 s vähemmän">−15</button><button data-act="t-plus" aria-label="15 s lisää">+15</button><button data-act="t-skip" aria-label="Sulje ajastin">✕</button></div>
     </div>
@@ -615,6 +632,7 @@ function tick() {
   if (!tEl) return;
   tEl.textContent = left > 0 ? mmss(Math.ceil(left)) : '+' + mmss(-left);
   fill.style.width = Math.min(100, Math.max(0, (1 - left / timer.total) * 100)) + '%';
+  if (left <= 0 && timer.kind === 'hold') { advanceHold(); return; }
   if (left <= 0) {
     box.classList.add('over');
     $('#t-title').textContent = 'Lepo ohi!';
@@ -622,8 +640,30 @@ function tick() {
     if (-left > 600) clearTimer();
   } else {
     box.classList.remove('over');
-    $('#t-title').textContent = 'Lepo';
+    $('#t-title').textContent = timer.kind === 'hold' ? timer.phases[timer.pi].l : 'Lepo';
   }
+}
+
+function advanceHold() {
+  while (timer && timer.kind === 'hold' && Date.now() >= timer.end) {
+    if (timer.pi < timer.phases.length - 1) {
+      timer.pi++;
+      const ph = timer.phases[timer.pi];
+      timer.end += ph.s * 1000;
+      timer.total = ph.s;
+      if (Date.now() - timer.end < -1000) tone(1);
+    } else {
+      const late = Date.now() - timer.end;
+      const ref = timer.ref;
+      if (!state.active || state.active.id !== timer.wid) { clearTimer(); return; }
+      if (late < 5000) alarm();
+      completeSet(ref.i, ref.j);
+      render();
+      return;
+    }
+  }
+  saveTimer();
+  renderTimer();
 }
 setInterval(tick, 250);
 
@@ -636,12 +676,15 @@ function ensureAudio() {
 }
 function alarm() {
   if (state.settings.vibrate && navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);
+  tone(3);
+}
+function tone(n) {
   if (!state.settings.sound || !actx) return;
   const t0 = actx.currentTime;
-  [0, 0.28, 0.56].forEach((dt, k) => {
+  [0, 0.28, 0.56].slice(0, n).forEach((dt, k) => {
     const o = actx.createOscillator(), g = actx.createGain();
     o.type = 'sine';
-    o.frequency.value = k === 2 ? 1320 : 880;
+    o.frequency.value = n > 1 && k === n - 1 ? 1320 : 880;
     g.gain.setValueAtTime(0.0001, t0 + dt);
     g.gain.exponentialRampToValueAtTime(0.5, t0 + dt + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.2);
@@ -702,14 +745,21 @@ document.addEventListener('click', (e) => {
       const it = a.items[i], s = it.sets[j];
       if (s.done) { s.done = false; s.rpe = null; save(); render(); break; }
       if (num(s.r) == null) { const inp = document.querySelector(`input[data-f="r"][data-i="${i}"][data-j="${j}"]`); inp?.focus(); break; }
-      s.done = true;
-      for (let k = j + 1; k < it.sets.length; k++) if (!it.sets[k].done) it.sets[k].w = s.w;
-      save();
       ensureAudio();
-      const ex = EX[it.ex];
-      const moreSets = it.sets.some((x) => !x.done);
-      startTimer(ex.rest, moreSets ? `${ex.name} · sarja ${j + 2}` : `Seuraavaksi: ${nextExName(i)}`, { i, j });
+      completeSet(i, j);
       render();
+      break;
+    }
+    case 'hold': {
+      const it = a.items[i], s = it.sets[j], ex = EX[it.ex];
+      const sec = num(s.r) || ex.reps[0];
+      s.r = String(sec);
+      ensureAudio();
+      const phases = [{ l: 'Valmistaudu', s: 5 }];
+      if (ex.perSide) phases.push({ l: 'Pito – 1. puoli', s: sec }, { l: 'Vaihda puolta', s: 5 }, { l: 'Pito – 2. puoli', s: sec });
+      else phases.push({ l: 'Pito', s: sec });
+      timer = { kind: 'hold', phases, pi: 0, end: Date.now() + phases[0].s * 1000, total: phases[0].s, label: `${ex.name} · sarja ${j + 1}`, ref: { i, j }, wid: a.id, fired: false };
+      saveTimer(); save(); renderTimer();
       break;
     }
     case 'rir': {
@@ -771,6 +821,15 @@ document.addEventListener('click', (e) => {
     case 'import': $('#importFile').click(); break;
   }
 });
+
+function completeSet(i, j) {
+  const it = state.active.items[i], s = it.sets[j], ex = EX[it.ex];
+  s.done = true;
+  for (let k = j + 1; k < it.sets.length; k++) if (!it.sets[k].done) { it.sets[k].w = s.w; if (ex.unit === 's') it.sets[k].r = s.r; }
+  save();
+  const next = it.sets.findIndex((x) => !x.done);
+  startTimer(ex.rest, next >= 0 ? `${ex.name} · sarja ${next + 1}` : `Seuraavaksi: ${nextExName(i)}`, { i, j });
+}
 
 function nextExName(i) {
   const items = state.active.items;
