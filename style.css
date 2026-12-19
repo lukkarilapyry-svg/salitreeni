@@ -255,3 +255,8 @@ details.hist summary div span { font-size: 13px; color: var(--muted); }
 .tag { grid-column: 2 / -2; }
 .play { height: 48px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-size: 18px; font-weight: 800; }
 .timer.hold .t-bar i { background: var(--c); }
+
+/* 2-2-2: päivät 1 ja 2 */
+.badge.P1 { background: var(--a); }
+.badge.P2 { background: var(--b); }
+.choices.one { grid-template-columns: 1fr; }

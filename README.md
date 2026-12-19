@@ -2,24 +2,27 @@
 
 Kevyt treenipäiväkirja ja voimaohjelma puhelimeen. Pelkät staattiset tiedostot (HTML + JS + CSS), ei palvelinta eikä kirjautumista. Data tallentuu puhelimen selaimeen (localStorage), ja sovellus toimii ilman verkkoa.
 
-## Ohjelma
+## Ohjelma: 2-2-2
 
-| | A – Voima | B – Voima | C – Keskivartalo |
-|---|---|---|---|
-| Lantiosarana | Maastaveto 3×5–6 | Lantionnosto laitteessa 3×8–10 | Dead bug |
-| Kyykky | Takakyykky 3×6–8 | Jalkaprässi 3×8–10 | Pallof-punnerrus |
-| Työntö | Penkkipunnerrus 3×6–8 | Vinopenkki käsipainoilla 3×6–8 | Sivulankku |
-| Veto | Ylätalja 3×8–10 | Kaapelisoutu 3×8–10 | Yhden käden kanto |
-| Lisä | Kasvoveto 2×12–15 | Etureisilaite 2×10–12 | Lintukoira + liikkuvuus |
+Perustuu Alain Gonzalezin kirjaan *The 2-2-2 Method* (2025): **2 koko kropan treeniä viikossa, 2 työsarjaa per liike, 2 toistoa varastoon.**
 
-Rytmi A → C → B. Jokaisen liikkeen voi vaihtaa ⇄-napista vaihtoehtoon (esim. vinopenkki käsipainoilla, kulmasoutu tangolla), ja valinta jää muistiin.
+| | Päivä 1 | Päivä 2 |
+|---|---|---|
+| 1 | Jalkaprässi 2×6–8 | Rintatuettu soutu 2×6–10 |
+| 2 | Rintaprässi laitteessa 2×6–10 | Vinopenkki käsipainoilla 2×6–10 |
+| 3 | Ylätalja 2×6–10 | Lantionnosto tangolla 2×6–10 |
+| 4 | Romanialainen maastaveto 2×6–10 | Bulgarialainen kyykky 2×6–10 |
+| 5 | Vipunosto sivulle taljassa 2×10–12 | Vipunosto sivulle taljassa 2×10–12 |
+| 6 | Hauiskääntö vinopenkillä 2×8–12 | Ranskalainen punnerrus tangolla 2×8–12 |
+| 7 | Käänteinen peck deck 2×10–12 | Kohautukset jyrkällä vinopenkillä 2×8–12 |
 
-Keskivartalo-, liikkuvuus- ja lämmittelyliikkeissä on liikekuva, ja jokaisessa liikkeessä on video-linkki YouTube-hakuun. Aikaliikkeissä (sivulankku, kööpenhamina-lankku) ▶-pitoajastin laskee valmistautumisen, molemmat puolet ja puolen vaihdon, kuittaa sarjan ja käynnistää levon.
+Palautus: moninivelliikkeet 3–5 min, apuliikkeet noin 2 min. Jokaisella liikkeellä on kirjan mukaiset vaihtoehdot (⇄), ja valinta jää muistiin.
 
-**Progressio (tuplaprogressio):** kun kaikki sarjat yltävät toistohaarukan ylärajaan eikä yksikään jäänyt alle kahden varastotoiston → paino nousee. Kaksi kertaa vajaaksi → −10 %.
-**Kuormanhallinta:** 4 ensimmäistä voimatreeniä 2 työsarjalla, tavoite RPE 6–7, "Väsynyt"-valinta = kevyt päivä (−1 sarja, −10 %). Askelkyykyt suositellaan 12 voimatreenin jälkeen.
+**Progressio (tuplaprogressio):** kun molemmat sarjat yltävät toistohaarukan ylärajaan, paino nousee pienimmällä lisäyksellä ja toistot palaavat alarajaan. Jos varastoon jäi 0, paino pysyy. Kaksi kertaa vajaaksi → −10 %.
+**Kevyt päivä:** "Väsynyt"-valinta = painot −10 %, 3–4 toistoa varastoon.
+**48 h:** etusivu kertoo, kauanko edellisestä treenistä on kulunut.
 
-Ohjelma muokataan `app.js`:n alussa olevista `EX`- ja `SESSIONS`-taulukoista.
+Ohjelma muokataan `app.js`:n alussa olevista `EX`- ja `SESSIONS`-taulukoista. Aiemman A/B/C-ohjelman treenit näkyvät edelleen historiassa.
 
 ## Julkaisu GitHub Pagesiin
 
