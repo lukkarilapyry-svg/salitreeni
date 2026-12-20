@@ -183,6 +183,7 @@ const SESSIONS = {
 };
 // Aiemman ohjelman treenit (historiaa varten)
 const LEGACY = { A: 'Voima A (vanha ohjelma)', B: 'Voima B (vanha ohjelma)', C: 'Keskivartalo (vanha ohjelma)' };
+const VERSION = 'v5';
 const ROTATION = ['P1', 'P2'];
 const PER_WEEK = 2;
 const RECOVERY_H = 48;
@@ -217,6 +218,12 @@ function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
 const DEFAULT = { workouts: [], active: null, choices: {}, settings: { sound: true, vibrate: true } };
 let state = Object.assign({}, DEFAULT, load(KEY, {}));
 state.settings = Object.assign({}, DEFAULT.settings, state.settings);
+// Ohjelmaan lisätyt osiot (esim. kävely) myös jo aloitettuun treeniin
+if (state.active && SESSIONS[state.active.type]) {
+  for (const d of SESSIONS[state.active.type].items) {
+    if (d.flow && !state.active.items.some((it) => it.flow === d.flow)) state.active.items.push({ flow: d.flow, checked: [] });
+  }
+}
 if (state.active && !SESSIONS[state.active.type]) {
   const a = state.active;
   state.workouts.push({ id: a.id, type: a.type, start: a.start, end: Date.now(), light: a.light, readiness: a.readiness,
@@ -415,7 +422,8 @@ function vHome() {
   `;
 }
 function sessionList(t) {
-  return SESSIONS[t].items.filter((d) => !d.flow).map((d, k) => {
+  return SESSIONS[t].items.filter((d) => !d.flow || FLOWS[d.flow].run).map((d) => {
+    if (d.flow) return `${FLOWS[d.flow].name} ${FLOWS[d.flow].time}`;
     const idx = SESSIONS[t].items.indexOf(d);
     const c = state.choices[`${t}-${idx}`];
     return exName(d.options.includes(c) ? c : d.options[0]);
@@ -656,7 +664,7 @@ function vProgram() {
       <button class="btn" data-act="export">Vie tiedot (JSON)</button>
       <button class="btn" data-act="import">Tuo varmuuskopiosta</button>
     </section>
-    <p class="hint">Salitreeni v2 · 2-2-2 · ${state.workouts.length} treeniä tallessa</p>
+    <p class="hint">Salitreeni ${VERSION} · 2-2-2 · ${state.workouts.length} treeniä tallessa</p>
   `;
 }
 
@@ -1007,5 +1015,11 @@ function requestPersist() {
    ========================================================================= */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Uusi versio otettu käyttöön -> ladataan sivu kerran uudelleen, niin muutokset näkyvät heti
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloaded) { reloaded = true; location.reload(); }
+  });
 }
 render();
