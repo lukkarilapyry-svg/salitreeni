@@ -126,6 +126,15 @@ const EX = {
 };
 
 const FLOWS = {
+  // Treenin jälkeinen kävely juoksumatolla: 6 × 5 min, ajastin vaihtaa jakson
+  cardio: { name: 'Kävely juoksumatolla', time: '30 min', run: true, steps: [
+    { t: 'Lämmittely', inc: 3, kmh: 4.2, s: 300, d: 'Rauhallinen alku, syke nousee vähitellen.' },
+    { t: 'Nosto', inc: 6, kmh: 5.0, s: 300, d: 'Kulma nousee, vauhti pysyy tasaisena.' },
+    { t: 'Ensimmäinen veto', inc: 10, kmh: 4.8, s: 300, d: 'Haastavaa, mutta ryhti säilyy.' },
+    { t: 'Aktiivinen palautus', inc: 5, kmh: 5.1, s: 300, d: 'Rauhoita hengitys.' },
+    { t: 'Viimeinen veto', inc: 12, kmh: 4.5, s: 300, d: 'Kovin jakso: pysy pystyssä, älä nojaa käsijohteisiin.' },
+    { t: 'Loppujäähdyttely', inc: 2, kmh: 4.0, s: 300, d: 'Hidasta ja anna sykkeen laskea.' },
+  ] },
   warmup_ab: { name: 'Alkulämmittely', time: '6–8 min', steps: [
     { t: '5 min kevyt soutulaite tai pyörä' },
     { t: 'Kissa–kameli × 8', fig: 'catcow', q: 'cat cow stretch' },
@@ -158,6 +167,7 @@ const SESSIONS = {
     { slot: 'Apuliike · keskiolkapää', options: ['latraise_c', 'latraise_db', 'uprightrow'] },
     { slot: 'Apuliike · hauis', options: ['inclinecurl', 'bbcurl', 'cablecurl'] },
     { slot: 'Apuliike · takaolkapää', options: ['revpec', 'reardelt', 'facepull'] },
+    { flow: 'cardio' },
   ] },
   P2: { code: '2', name: 'Päivä 2', time: '~60 min', items: [
     { flow: 'warmup_ab' },
@@ -168,6 +178,7 @@ const SESSIONS = {
     { slot: 'Apuliike · keskiolkapää', options: ['latraise_c', 'latraise_db', 'uprightrow'] },
     { slot: 'Apuliike · ojentaja', options: ['skull', 'dbtriext', 'ohtriext'] },
     { slot: 'Apuliike · epäkäs', options: ['hishrug', 'wideupright', 'bbshrug'] },
+    { flow: 'cardio' },
   ] },
 };
 // Aiemman ohjelman treenit (historiaa varten)
@@ -186,6 +197,7 @@ const TKEY = 'salitreeni.timer';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => { if (v === '' || v == null) return null; const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
+const ivText = (st) => `${st.inc} % · ${st.kmh.toFixed(1).replace('.', ',')} km/h`;
 const fmt = (n) => (n == null ? '' : String(Math.round(n * 100) / 100).replace('.', ','));
 const roundTo = (x, step) => Math.round(x / step) * step;
 const stepOf = (ex) => (ex.inc && ex.inc < 2.5 ? ex.inc : 2.5);
@@ -443,6 +455,23 @@ function vWorkout() {
 function vFlow(it, i) {
   const f = FLOWS[it.flow];
   const done = it.checked.length === f.steps.length;
+  const iv = ivText;
+  if (f.run) {
+    const running = timer?.kind === 'interval' && timer.ref?.i === i && timer.wid === state.active?.id;
+    const rows = f.steps.map((st, k) => `
+    <li>
+      <button class="step iv ${it.checked.includes(k) ? 'on' : ''} ${running && timer.offset + timer.pi === k ? 'cur' : ''}" data-act="step" data-i="${i}" data-k="${k}">
+        <span class="box"></span><span class="st"><small>${k * 5 + 1}–${k * 5 + 5} min · ${esc(st.t)}</small><b>${iv(st)}</b><em>${esc(st.d)}</em></span>
+      </button>
+    </li>`).join('');
+    return `
+    <article class="card flow ${done ? 'ex complete' : ''}">
+      <div class="slot">Treenin jälkeen · ${f.time}</div><h3>${f.name}</h3>
+      <ul class="steps">${rows}</ul>
+      ${done ? '' : `<button class="btn ${running ? '' : 'primary'}" data-act="interval" data-i="${i}">${running ? '■ Pysäytä ajastin' : '▶ Käynnistä jaksoajastin'}</button>`}
+      <p class="muted small">Ajastin piippaa jakson vaihtuessa ja näyttää seuraavan kulman ja nopeuden.</p>
+    </article>`;
+  }
   const li = (st, k) => `
     <li>
       <button class="step ${it.checked.includes(k) ? 'on' : ''}" data-act="step" data-i="${i}" data-k="${k}">
@@ -666,12 +695,12 @@ function renderTimer() {
   document.body.classList.add('has-timer');
   el.classList.remove('hidden');
   const set = timerSet();
-  const hold = timer.kind === 'hold';
+  const hold = timer.kind === 'hold' || timer.kind === 'interval';
   const chips = set && !hold ? `<div class="t-rir"><span>Toistoja jäi varastoon?</span>${RIR.map(([v, l]) => `<button class="chip ${set.rpe === v ? 'on' : ''}" data-act="rir" data-v="${v}">${l}</button>`).join('')}</div>` : '';
   el.classList.toggle('hold', hold);
   el.innerHTML = `<div class="in">
     <div class="t-row">
-      <div class="t-label"><b id="t-title">${hold ? timer.phases[timer.pi].l : 'Lepo'}</b><small>${esc(timer.label)}</small></div>
+      <div class="t-label"><b id="t-title">${timer.phases ? timer.phases[timer.pi].l : 'Lepo'}</b><small id="t-sub">${esc(timerSub())}</small></div>
       <div id="t-time" class="t-time">0:00</div>
       <div class="t-btns"><button data-act="t-minus" aria-label="15 s vähemmän">−15</button><button data-act="t-plus" aria-label="15 s lisää">+15</button><button data-act="t-skip" aria-label="Sulje ajastin">✕</button></div>
     </div>
@@ -679,6 +708,12 @@ function renderTimer() {
     ${chips}
   </div>`;
   tick();
+}
+function timerSub() {
+  if (timer.kind !== 'interval') return timer.label;
+  const ph = timer.phases[timer.pi], nx = timer.phases[timer.pi + 1];
+  const head = ph.pre ? 'Säädä matto valmiiksi' : `${ph.name} · ${timer.offset + timer.pi + 1}/${timer.offset + timer.phases.length}`;
+  return head + (nx ? ` · seuraavaksi ${nx.l}` : ' · viimeinen jakso');
 }
 function timerSet() {
   if (!timer?.ref || !state.active || state.active.id !== timer.wid) return null;
@@ -694,7 +729,7 @@ function tick() {
   if (!tEl) return;
   tEl.textContent = left > 0 ? mmss(Math.ceil(left)) : '+' + mmss(-left);
   fill.style.width = Math.min(100, Math.max(0, (1 - left / timer.total) * 100)) + '%';
-  if (left <= 0 && timer.kind === 'hold') { advanceHold(); return; }
+  if (left <= 0 && timer.phases) { advanceHold(); return; }
   if (left <= 0) {
     box.classList.add('over');
     $('#t-title').textContent = 'Lepo ohi!';
@@ -702,18 +737,24 @@ function tick() {
     if (-left > 600) clearTimer();
   } else {
     box.classList.remove('over');
-    $('#t-title').textContent = timer.kind === 'hold' ? timer.phases[timer.pi].l : 'Lepo';
+    $('#t-title').textContent = timer.phases ? timer.phases[timer.pi].l : 'Lepo';
+    const sub = $('#t-sub'); if (sub) sub.textContent = timerSub();
   }
 }
 
 function advanceHold() {
-  while (timer && timer.kind === 'hold' && Date.now() >= timer.end) {
+  while (timer && timer.phases && Date.now() >= timer.end) {
+    if (timer.kind === 'interval' && !timer.phases[timer.pi].pre) checkStep(timer.ref.i, timer.offset + timer.pi);
     if (timer.pi < timer.phases.length - 1) {
       timer.pi++;
       const ph = timer.phases[timer.pi];
       timer.end += ph.s * 1000;
       timer.total = ph.s;
-      if (Date.now() - timer.end < -1000) tone(1);
+      if (Date.now() - timer.end < -1000) tone(timer.kind === 'interval' ? 2 : 1);
+    } else if (timer.kind === 'interval') {
+      if (Date.now() - timer.end < 5000) alarm();
+      clearTimer(); render();
+      return;
     } else {
       const late = Date.now() - timer.end;
       const ref = timer.ref;
@@ -726,6 +767,11 @@ function advanceHold() {
   }
   saveTimer();
   renderTimer();
+  if (timer?.kind === 'interval') render();
+}
+function checkStep(i, k) {
+  const it = state.active?.items[i];
+  if (it?.checked && !it.checked.includes(k)) { it.checked.push(k); save(); }
 }
 setInterval(tick, 250);
 
@@ -822,6 +868,16 @@ document.addEventListener('click', (e) => {
       else phases.push({ l: 'Pito', s: sec });
       timer = { kind: 'hold', phases, pi: 0, end: Date.now() + phases[0].s * 1000, total: phases[0].s, label: `${ex.name} · sarja ${j + 1}`, ref: { i, j }, wid: a.id, fired: false };
       saveTimer(); save(); renderTimer();
+      break;
+    }
+    case 'interval': {
+      if (timer?.kind === 'interval' && timer.ref?.i === i) { clearTimer(); render(); break; }
+      const f = FLOWS[a.items[i].flow];
+      const first = f.steps.findIndex((_, k) => !a.items[i].checked.includes(k));
+      const phases = [{ l: 'Valmistaudu', s: 10, pre: true }].concat(f.steps.slice(first).map((st) => ({ l: ivText(st), name: st.t, s: st.s })));
+      ensureAudio();
+      timer = { kind: 'interval', phases, pi: 0, offset: first - 1, end: Date.now() + 10000, total: 10, label: f.name, ref: { i }, wid: a.id, fired: false };
+      saveTimer(); renderTimer(); render();
       break;
     }
     case 'rir': {

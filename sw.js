@@ -1,5 +1,5 @@
 // Päivitä versio aina kun julkaiset muutoksia, niin puhelin hakee uudet tiedostot.
-const CACHE = 'salitreeni-v3';
+const CACHE = 'salitreeni-v4';
 const ASSETS = ['./', './index.html', './app.js', './figs.js', './style.css', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
