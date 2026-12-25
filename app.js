@@ -33,6 +33,9 @@ const EX = {
                  cue: 'Lantio taakse, rintakehä ylös. Työnnä lattiaa pois jaloilla, lukitse pakaroilla.' },
   hipthrustbb: { name: 'Lantionnosto tangolla', q: 'barbell hip thrust technique', sets: 2, reps: [6, 10], start: null, inc: 5, rest: 180, restText: '3–5 min', rpe: '2 RIR', warmup: true,
                  cue: 'Lapaluut penkin reunalla, leuka kohti rintaa. Sääret pystyssä yläasennossa, purista pakarat 1 s.' },
+  // Sama tunniste kuin aiemmassa ohjelmassa -> historia ja painot jatkuvat
+  hipthrust:   { name: 'Lantionnosto laitteessa', q: 'hip thrust machine technique', sets: 2, reps: [6, 10], start: null, inc: 5, rest: 180, restText: '3–5 min', rpe: '2 RIR', warmup: true,
+                 cue: 'Leuka kohti rintaa, kylkiluut alas. Purista pakarat yläasennossa 1 s, älä notkista alaselkää.' },
   sumodl:      { name: 'Sumomaastaveto', q: 'sumo deadlift technique', sets: 2, reps: [6, 10], start: null, inc: 2.5, rest: 180, restText: '3–5 min', rpe: '2 RIR', warmup: true,
                  cue: 'Leveä haara, varpaat ulos, ote hartioiden levyisesti jalkojen välistä. Polvet ulos, rinta ylös.' },
   // --- Ylävartalo: työntö
@@ -103,8 +106,6 @@ const EX = {
                  cue: 'Tukeva keskivartalo, polvet varpaiden suuntaan. Syvyys sen mukaan, missä selkä pysyy neutraalina.' },
   goblet:      { name: 'Goblet-kyykky', q: 'goblet squat technique', sets: 3, reps: [8, 10], start: 24, inc: 2, rest: 90, rpe: '7',
                  cue: 'Kahvakuula tai käsipaino rinnan edessä, kyynärpäät polvien sisäpuolelle ala-asennossa.' },
-  hipthrust:   { name: 'Lantionnosto laitteessa', q: 'hip thrust machine technique', sets: 3, reps: [8, 10], start: null, inc: 5, rest: 120, rpe: '7',
-                 cue: 'Leuka kohti rintaa, kylkiluut alas. Purista pakarat yläasennossa 1 s, älä notkista alaselkää.' },
   lungewalk:   { name: 'Askelkyykkykävely', q: 'walking lunges technique', sets: 2, reps: [8, 10], start: null, inc: 2, rest: 90, rpe: '7', perSide: true, stage: 2,
                  cue: 'Rauhallinen tahti, takapolvi lähelle lattiaa. Aloita kehonpainolla, sitten käsipainot.' },
   bbrow:       { name: 'Kulmasoutu tangolla', q: 'barbell bent over row technique', sets: 3, reps: [8, 10], start: null, inc: 2.5, rest: 120, rpe: '7',
@@ -173,7 +174,7 @@ const SESSIONS = {
     { flow: 'warmup_ab' },
     { slot: 'Ylävartalo · veto', options: ['chestrow', 'cablerow', 'tbarrow'] },
     { slot: 'Ylävartalo · työntö', options: ['inclinedb', 'inclinebb', 'inclinesmith'] },
-    { slot: 'Alavartalo · veto', options: ['hipthrustbb', 'rdl', 'sumodl'] },
+    { slot: 'Alavartalo · veto', options: ['hipthrustbb', 'hipthrust', 'rdl', 'sumodl'] },
     { slot: 'Alavartalo · työntö', options: ['bulgarian', 'dblunge', 'legext'] },
     { slot: 'Apuliike · keskiolkapää', options: ['latraise_c', 'latraise_db', 'uprightrow'] },
     { slot: 'Apuliike · ojentaja', options: ['skull', 'dbtriext', 'ohtriext'] },
@@ -183,7 +184,7 @@ const SESSIONS = {
 };
 // Aiemman ohjelman treenit (historiaa varten)
 const LEGACY = { A: 'Voima A (vanha ohjelma)', B: 'Voima B (vanha ohjelma)', C: 'Keskivartalo (vanha ohjelma)' };
-const VERSION = 'v5';
+const VERSION = 'v6';
 const ROTATION = ['P1', 'P2'];
 const PER_WEEK = 2;
 const RECOVERY_H = 48;

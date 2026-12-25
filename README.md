@@ -16,7 +16,7 @@ Perustuu Alain Gonzalezin kirjaan *The 2-2-2 Method* (2025): **2 koko kropan tre
 | 6 | Hauiskääntö vinopenkillä 2×8–12 | Ranskalainen punnerrus tangolla 2×8–12 |
 | 7 | Käänteinen peck deck 2×10–12 | Kohautukset jyrkällä vinopenkillä 2×8–12 |
 
-Palautus: moninivelliikkeet 3–5 min, apuliikkeet noin 2 min. Jokaisella liikkeellä on kirjan mukaiset vaihtoehdot (⇄), ja valinta jää muistiin.
+Palautus: moninivelliikkeet 3–5 min, apuliikkeet noin 2 min. Jokaisella liikkeellä on kirjan mukaiset vaihtoehdot (⇄), ja valinta jää muistiin. Lisäksi lantionnoston voi vaihtaa laitteeseen (oma lisäys, ei kirjasta).
 
 **Progressio (tuplaprogressio):** kun molemmat sarjat yltävät toistohaarukan ylärajaan, paino nousee pienimmällä lisäyksellä ja toistot palaavat alarajaan. Jos varastoon jäi 0, paino pysyy. Kaksi kertaa vajaaksi → −10 %.
 **Kevyt päivä:** "Väsynyt"-valinta = painot −10 %, 3–4 toistoa varastoon.
