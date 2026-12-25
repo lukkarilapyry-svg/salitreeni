@@ -184,7 +184,7 @@ const SESSIONS = {
 };
 // Aiemman ohjelman treenit (historiaa varten)
 const LEGACY = { A: 'Voima A (vanha ohjelma)', B: 'Voima B (vanha ohjelma)', C: 'Keskivartalo (vanha ohjelma)' };
-const VERSION = 'v7';
+const VERSION = 'v8';
 const ROTATION = ['P1', 'P2'];
 const PER_WEEK = 2;
 const RECOVERY_H = 48;
@@ -211,7 +211,7 @@ const sessName = (t) => SESSIONS[t]?.name || LEGACY[t] || t;
 const badge = (t) => `<span class="badge ${esc(t)}">${esc(SESSIONS[t]?.code || t)}</span>`;
 const unitShort = (ex) => ex.unit || '×';
 const repsText = (ex, r) => `${r ?? `${ex.reps[0]}–${ex.reps[1]}`}${ex.unit ? ' ' + ex.unit : ''}${ex.perSide ? ' / puoli' : ''}`;
-const setText = (s) => (s.w != null && s.w !== 0 ? `${fmt(s.w)}×` : '') + (s.r ?? '?');
+const setText = (s) => (num(s.w) ? `${fmt(num(s.w))}×` : '') + (s.r ?? '?');
 
 function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
 function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* täynnä tai estetty */ } }
@@ -285,14 +285,14 @@ function target(exId, ctx = {}) {
     } else if (allTop && !hard) {
       if (!ex.bw && ex.inc && w != null) {
         weight = w + ex.inc;
-        note = { k: 'up', t: `↑ Nosta painoa: ${fmt(weight)} kg (kaikki sarjat ylsivät ${top} ${ex.unit || 'toistoon'})` };
+        note = { k: 'up', t: `↑ Paino nousee: ${fmt(w)} → ${fmt(weight)} kg` };
       } else {
         reps = top;
         note = { k: 'up', t: ex.unit === 's' ? '↑ Kaikki sarjat täynnä – lisää 5 s tai vaikeampi versio.' : '↑ Kaikki sarjat täynnä – lisää kuormaa tai vaikeuta.' };
       }
     } else if (allTop && hard) {
       reps = top;
-      note = { k: 'same', t: 'Toistot tulivat, mutta varastoon ei jäänyt mitään – pidetään sama kuorma.' };
+      note = { k: 'same', t: 'Sama paino – viimeksi varastoon ei jäänyt mitään.' };
     } else if (miss && !ex.bw && w != null) {
       const prev = all.filter((x) => !x.w.light)[1];
       if (prev && prev.sets.some((s) => (s.r ?? 0) < min)) {
@@ -303,16 +303,16 @@ function target(exId, ctx = {}) {
       }
     } else {
       reps = hard ? Math.max(min, lo) : Math.min(top, Math.max(min, lo + 1));
-      note = { k: 'same', t: hard ? 'Edellinen meni täysillä – sama kuorma, tavoite 2 toistoa varastoon.' : `Sama kuorma, tavoite ${reps} ${ex.unit || 'toistoa'} joka sarjaan.` };
+      note = { k: 'same', t: hard ? 'Sama paino – jätä nyt 2 toistoa varastoon.' : `Sama paino, tavoite ${reps} ${ex.unit || 'toistoa'}.` };
     }
   } else if (ex.startReps && weight != null) {
     // Käyttäjän ilmoittama viimeisin tulos, kun historiaa ei ole
     reps = Math.min(top, ex.startReps + 1);
-    note = { k: 'same', t: `Viimeksi ${fmt(weight)} kg × ${ex.startReps} – sama kuorma, tavoite ${reps} toistoa joka sarjaan.` };
+    note = { k: 'same', t: `Viimeksi ${fmt(weight)} kg × ${ex.startReps} – tavoite nyt ${reps} toistoa.` };
   } else if (!ex.bw && weight == null) {
-    note = { k: 'new', t: 'Ensimmäinen kerta: hae paino, jolla toistohaarukan alaraja onnistuu ja 2 toistoa jää varastoon.' };
+    note = { k: 'new', t: 'Ensimmäinen kerta: hae paino, jolla jää 2 toistoa varastoon.' };
   } else if (!ex.bw) {
-    note = { k: 'new', t: 'Aloituspaino on arvio – säädä, jos tuntuu liian kevyeltä tai raskaalta.' };
+    note = { k: 'new', t: 'Aloituspaino on arvio – säädä tarvittaessa.' };
   }
 
   if (ctx.light && weight != null && !ex.bw) weight = roundTo(weight * 0.9, stepOf(ex));
@@ -352,13 +352,54 @@ function startWorkout(type, readiness) {
   requestPersist();
 }
 
+/* Treenissä on kerrallaan vuorossa yksi osio (a.focus). -1 = kaikki tehty. */
+const itemOpen = (it) => (it.flow ? !it.skipped && it.checked.length < FLOWS[it.flow].steps.length : it.sets.some((s) => !s.done));
+function nextOpen(items, from) {
+  for (let n = 1; n <= items.length; n++) { const k = (from + n) % items.length; if (itemOpen(items[k])) return k; }
+  return -1;
+}
+function focusIdx() {
+  const a = state.active;
+  if (a.focus == null || a.focus >= a.items.length) a.focus = nextOpen(a.items, -1);
+  return a.focus;
+}
+function advance(i) {
+  const a = state.active;
+  a.focus = nextOpen(a.items, i);
+  swapOpen = null;
+  save();
+}
+
+/* Vertailuluku: arvioitu ykkösmaksimi (Epley) tai toistot, jos painoa ei ole */
+const usesKg = (ex, sets) => !ex.bw && !ex.unit && sets.some((s) => s.w);
+const metric = (ex, sets) => Math.max(...sets.map((s) => (usesKg(ex, sets) ? (s.w || 0) * (1 + (s.r || 0) / 30) : s.r || 0)));
+
+function compare(w, it) {
+  const ex = EX[it.ex];
+  const kg = usesKg(ex, it.sets);
+  const prior = performances(it.ex).filter((p) => p.w.id !== w.id && p.w.start < w.start && usesKg(ex, p.sets) === kg);
+  const best = prior.map((p) => metric(ex, p.sets));
+  if (!prior.length && ex.startReps && kg) best.push(metric(ex, [{ w: ex.start, r: ex.startReps }]));
+  const record = best.length > 0 && metric(ex, it.sets) > Math.max(...best) + 0.01;
+  let delta = '';
+  if (prior.length) {
+    const top = (sets) => Math.max(...sets.map((s) => s.w || 0));
+    const reps = (sets) => sets.reduce((n, s) => n + (s.r || 0), 0);
+    const dw = top(it.sets) - top(prior[0].sets), dr = reps(it.sets) - reps(prior[0].sets);
+    if (dw > 0) delta = `+${fmt(dw)} kg`;
+    else if (dw === 0 && dr > 0 && it.sets.length === prior[0].sets.length) delta = `+${dr} ${ex.unit || (dr === 1 ? 'toisto' : 'toistoa')}`;
+  }
+  return { record, delta };
+}
+
 function finishWorkout() {
   const a = state.active;
   const items = a.items.map((it) => it.flow
     ? { flow: it.flow, checked: it.checked }
     : { slot: it.slot, ex: it.ex, sets: it.sets.filter((s) => s.done).map((s) => ({ w: num(s.w), r: num(s.r), rpe: s.rpe ?? null, done: true })) });
   const count = items.reduce((n, it) => n + (it.sets ? it.sets.length : 0), 0);
-  if (!confirm(count ? 'Lopetetaanko ja tallennetaan treeni? Merkitsemättömät sarjat jätetään pois.' : 'Yhtään sarjaa ei ole merkitty tehdyksi. Tallennetaanko silti?')) return;
+  const open = a.items.some((it) => it.ex && itemOpen(it));
+  if ((open || !count) && !confirm(count ? 'Lopetetaanko ja tallennetaan treeni? Merkitsemättömät sarjat jätetään pois.' : 'Yhtään sarjaa ei ole merkitty tehdyksi. Tallennetaanko silti?')) return;
   const w = { id: a.id, type: a.type, start: a.start, end: Date.now(), light: a.light, readiness: a.readiness, items };
   state.workouts.push(w);
   state.active = null;
@@ -450,19 +491,43 @@ function vReady(type) {
 function vWorkout() {
   const a = state.active;
   const S = SESSIONS[a.type];
-  let banners = '';
-  if (a.light) banners += '<div class="banner light"><b>Kevyt päivä</b> – painot −10 % ja 3–4 toistoa varastoon. Hyvä päätös.</div>';
-  const body = a.items.map((it, i) => (it.flow ? vFlow(it, i) : vEx(it, i, a))).join('');
+  const f = focusIdx();
+  const exs = a.items.map((it, i) => i).filter((i) => a.items[i].ex);
+  const cur = a.items[f];
+  const where = f < 0 ? 'Kaikki tehty' : cur.ex ? `Liike ${exs.indexOf(f) + 1}/${exs.length}` : FLOWS[cur.flow].name;
+  const segs = a.items.map((it, i) => `<i class="${i === f ? 'cur' : itemOpen(it) || it.skipped ? '' : 'on'}"></i>`).join('');
+  const rest = a.items.map((it, i) => i).filter((i) => i !== f);
+  const todo = rest.filter((i) => itemOpen(a.items[i]));
+  const done = rest.filter((i) => !itemOpen(a.items[i]));
   return `
     <header class="wk-head">
       ${badge(a.type)}
-      <div><h1>${S.name}</h1><div class="elapsed num">Kesto <span id="elapsed">${mmss((Date.now() - a.start) / 1000)}</span></div></div>
+      <div><h1>${S.name}${a.light ? ' · kevyt' : ''}</h1><div class="elapsed num">${esc(where)} · <span id="elapsed">${mmss((Date.now() - a.start) / 1000)}</span></div></div>
     </header>
-    ${banners}
-    ${body}
-    <button class="btn primary" data-act="finish">Lopeta ja tallenna</button>
-    <button class="btn ghost" data-act="discard">Hylkää treeni</button>
+    <div class="segs" aria-hidden="true">${segs}</div>
+    ${a.light && f >= 0 ? '<p class="muted small">Kevyt päivä: painot −10 %, jätä 3–4 toistoa varastoon.</p>' : ''}
+    ${f < 0 ? '<section class="card alldone"><span class="big-ok">✓</span><h2>Kaikki tehty</h2><button class="btn primary" data-act="finish">Tallenna treeni</button></section>' : cur.flow ? vFlow(cur, f) : vEx(cur, f, a)}
+    ${todo.length ? `<div class="section">Tulossa</div><div class="rows todo">${todo.map((i) => itemRow(a.items[i], i)).join('')}</div>` : ''}
+    ${done.length ? `<div class="section">Tehty</div><div class="rows">${done.map((i) => itemRow(a.items[i], i)).join('')}</div>` : ''}
+    <div class="wk-end">
+      ${f < 0 ? '' : '<button class="btn" data-act="finish">Lopeta ja tallenna</button>'}
+      <button class="btn ghost" data-act="discard">Hylkää treeni</button>
+    </div>
   `;
+}
+
+function itemRow(it, i) {
+  const open = itemOpen(it);
+  let name, info;
+  if (it.flow) {
+    name = FLOWS[it.flow].name;
+    info = it.skipped ? 'ohitettu' : open ? FLOWS[it.flow].time : '';
+  } else {
+    const done = it.sets.filter((s) => s.done);
+    name = exName(it.ex);
+    info = done.length ? done.map(setText).join(', ') : `${it.plan.weight != null ? fmt(it.plan.weight) + ' kg × ' : `${it.sets.length} × `}${it.plan.reps}`;
+  }
+  return `<button class="row" data-act="focus" data-i="${i}"><span class="mark ${open || it.skipped ? '' : 'on'}">${open ? '' : it.skipped ? '–' : '✓'}</span><b>${esc(name)}</b><span class="num">${esc(info)}</span></button>`;
 }
 
 function vFlow(it, i) {
@@ -478,11 +543,11 @@ function vFlow(it, i) {
       </button>
     </li>`).join('');
     return `
-    <article class="card flow ${done ? 'ex complete' : ''}">
+    <article class="card flow">
       <div class="slot">Treenin jälkeen · ${f.time}</div><h3>${f.name}</h3>
       <ul class="steps">${rows}</ul>
       ${done ? '' : `<button class="btn ${running ? '' : 'primary'}" data-act="interval" data-i="${i}">${running ? '■ Pysäytä ajastin' : '▶ Käynnistä jaksoajastin'}</button>`}
-      <p class="muted small">Ajastin piippaa jakson vaihtuessa ja näyttää seuraavan kulman ja nopeuden.</p>
+      ${running ? '' : `<button class="btn ghost" data-act="next" data-i="${i}">${done ? 'Jatka' : 'Jätä väliin'}</button>`}
     </article>`;
   }
   const li = (st, k) => `
@@ -493,85 +558,97 @@ function vFlow(it, i) {
       ${st.q ? `<a class="vid sm" href="${ytUrl(st.q)}" target="_blank" rel="noopener" aria-label="Video: ${esc(st.t)}">▶</a>` : '<span class="vid-ph"></span>'}
     </li>`;
   return `
-    <article class="card flow ${done ? 'ex complete' : ''}">
+    <article class="card flow">
       <div class="slot">${f.time}</div><h3>${f.name}</h3>
       <ul class="steps">${f.steps.map(li).join('')}</ul>
+      <button class="btn primary" data-act="next" data-i="${i}">Siirry liikkeisiin</button>
     </article>`;
 }
 
 function vEx(it, i, a) {
   const ex = EX[it.ex];
   const def = SESSIONS[a.type].items[it.slot];
-  const done = it.sets.filter((s) => s.done).length;
-  const complete = it.sets.length > 0 && done === it.sets.length;
   const p = it.plan;
-  const parts = [`${it.sets.length} × ${repsText(ex, p.reps)}`];
-  if (p.weight != null) parts.push(`${fmt(p.weight)} kg${ex.db ? ' / käsi' : ''}`);
-  parts.push(`lepo ${ex.restText || mmss(ex.rest)}`);
-
+  const j = it.sets.findIndex((s) => !s.done);
   const last = performances(it.ex)[0];
-  const lastLine = last ? `<div class="lastline">Viimeksi ${dstr(last.w.start)}: ${last.sets.map(setText).join(', ')}</div>` : '';
-  const warm = warmupText(ex, p.weight);
+  const warm = it.sets.some((s) => s.done) ? '' : warmupText(ex, p.weight);
   const swap = swapOpen === i ? `<div class="swap">${def.options.map((id) => `
       <button class="swap-opt ${id === it.ex ? 'on' : ''}" data-act="choose" data-i="${i}" data-ex="${id}">${exName(id)}</button>`).join('')}</div>` : '';
+  const pills = it.sets.length > 1 || j < 0 ? `<div class="pills">${it.sets.map((s, k) => s.done
+    ? `<button class="pill on num" data-act="done" data-i="${i}" data-j="${k}" aria-label="Korjaa sarja ${k + 1}">✓ ${esc(setText(s))}</button>`
+    : `<span class="pill ${k === j ? 'cur' : ''}">Sarja ${k + 1}</span>`).join('')}</div>` : '';
 
   return `
-    <article class="card ex ${complete ? 'complete' : ''}">
+    <article class="card ex">
       <div class="ex-head">
-        <div><div class="slot">${esc(def.slot)}</div><h3>${ex.name}</h3></div>
+        <div><div class="slot">${esc(def.slot)}</div><h2>${ex.name}</h2></div>
         ${def.options.length > 1 ? `<button class="icon" data-act="swap" data-i="${i}" aria-label="Vaihda liike">⇄</button>` : ''}
       </div>
       ${swap}
       ${FIG[it.ex] ? `<div class="fig">${FIG[it.ex]}</div>` : ''}
-      <div class="target num">${parts.join(' · ')}</div>
+      <div class="lastline num">Tavoite ${it.sets.length} × ${repsText(ex)} · lepo ${ex.restText || mmss(ex.rest)}</div>
+      ${last ? `<div class="lastline num">Viimeksi ${dstr(last.w.start)}: ${last.sets.map(setText).join(', ')}</div>` : ''}
       ${p.note ? `<div class="note ${p.note.k}">${esc(p.note.t)}</div>` : ''}
-      ${lastLine}
-      ${warm ? `<div class="warm num">${warm}</div>` : ''}
-      <details class="cue"><summary>Tekniikka ja video · tavoite ${ex.rpe === '2 RIR' ? '2 toistoa varastoon' : 'RPE ' + ex.rpe}</summary><p>${esc(ex.cue)}</p><a class="vid" href="${ytUrl(ex.q || ex.name)}" target="_blank" rel="noopener">▶ Katso video (YouTube)</a></details>
-      <div class="sets">${it.sets.map((s, j) => setRow(ex, s, i, j)).join('')}</div>
+      ${warm ? `<div class="lastline num">${warm}</div>` : ''}
+      ${pills}
+      ${j < 0 ? `<p class="muted small">Napauta sarjaa, jos haluat korjata sen.</p><button class="btn primary" data-act="next" data-i="${i}">Jatka</button>` : setPanel(ex, it.sets[j], i, j)}
       <div class="row-actions">
         <button class="link" data-act="addset" data-i="${i}">+ sarja</button>
-        ${it.sets.length > 1 && !it.sets[it.sets.length - 1].done ? `<button class="link" data-act="delset" data-i="${i}">− sarja</button>` : ''}
+        ${it.sets.length > 1 && j >= 0 ? `<button class="link" data-act="delset" data-i="${i}">− sarja</button>` : ''}
       </div>
+      <details class="cue"><summary>Tekniikka ja video</summary><p>${esc(ex.cue)}</p><a class="vid" href="${ytUrl(ex.q || ex.name)}" target="_blank" rel="noopener">▶ Katso video (YouTube)</a></details>
     </article>`;
 }
 
-function setRow(ex, s, i, j) {
-  const rir = RIR.find(([v]) => v === s.rpe);
+/* Vuorossa oleva sarja: isot numerot ja − / + -napit */
+function setPanel(ex, s, i, j) {
   const timed = ex.unit === 's';
-  const kg = ex.noW ? '' : `<label class="fld"><input inputmode="decimal" enterkeyhint="next" data-f="w" data-i="${i}" data-j="${j}" value="${esc(s.w)}" placeholder="${ex.bw ? '+kg' : 'kg'}" aria-label="Paino sarja ${j + 1}"><span>kg</span></label>`;
-  const play = timed ? (s.done ? '<span></span>' : `<button class="play" data-act="hold" data-i="${i}" data-j="${j}" aria-label="Käynnistä pitoajastin">▶</button>`) : '';
-  const unit = timed ? 's' : ex.unit === 'm' ? 'm' : ex.noW ? (ex.perSide ? 'toist. / puoli' : 'toistoa') : '×';
+  const stepper = (f, label, val, by, mode, ph) => `
+      <div class="stepper">
+        <span class="lbl">${label}</span>
+        <div>
+          <button data-act="nudge" data-i="${i}" data-j="${j}" data-f="${f}" data-by="${-by}" aria-label="${label}: vähennä ${fmt(by)}">−</button>
+          <label class="fld"><input inputmode="${mode}" enterkeyhint="done" data-f="${f}" data-i="${i}" data-j="${j}" value="${esc(val)}" placeholder="${ph}" aria-label="${label}, sarja ${j + 1}"></label>
+          <button data-act="nudge" data-i="${i}" data-j="${j}" data-f="${f}" data-by="${by}" aria-label="${label}: lisää ${fmt(by)}">+</button>
+        </div>
+      </div>`;
+  const kg = ex.bw ? 'Lisäpaino, kg' : ex.db ? 'Paino, kg / käsi' : 'Paino, kg';
+  const rl = (timed ? 'Sekunnit' : ex.unit === 'm' ? 'Metrit' : 'Toistot') + (ex.perSide ? ' / puoli' : '');
   return `
-    <div class="set ${s.done ? 'done' : ''} ${ex.noW ? 'now' : ''} ${timed ? 'timed' : ''}">
-      <span class="n">${j + 1}</span>
-      ${kg}
-      <label class="fld"><input inputmode="numeric" enterkeyhint="done" data-f="r" data-i="${i}" data-j="${j}" value="${esc(s.r)}" placeholder="${ex.reps[0]}" aria-label="${timed ? 'Sekunnit' : 'Toistot'} sarja ${j + 1}"><span>${unit}</span></label>
-      ${play}
-      <button class="check" data-act="done" data-i="${i}" data-j="${j}" aria-label="Sarja ${j + 1} tehty">✓</button>
-      ${s.done && rir ? `<span class="tag">varastossa ${rir[1]}</span>` : ''}
-    </div>`;
+      ${ex.noW ? '' : stepper('w', kg, s.w, stepOf(ex), 'decimal', ex.bw ? '0' : '–')}
+      ${stepper('r', rl, s.r, timed ? 5 : 1, 'numeric', ex.reps[0])}
+      ${timed ? `<button class="btn" data-act="hold" data-i="${i}" data-j="${j}">▶ Käynnistä pitoajastin</button>` : ''}
+      <button class="btn primary big" data-act="done" data-i="${i}" data-j="${j}">Sarja ${j + 1} tehty</button>`;
 }
 
 function vSummary(id) {
   const w = state.workouts.find((x) => x.id === id);
   if (!w) return vHome();
   const st = stats(w);
-  const next = w.items.filter((it) => it.ex && EX[it.ex] && it.sets.length).map((it) => {
-    const t = target(it.ex);
+  const items = w.items.filter((it) => it.ex && EX[it.ex] && it.sets.length);
+  let records = 0, ups = 0;
+  const rows = items.map((it) => {
     const ex = EX[it.ex];
-    const what = (t.weight != null ? `${fmt(t.weight)} kg × ` : '') + repsText(ex, t.reps);
-    return `<p><b>${ex.name}</b>: ${what}${t.note ? `<small>${esc(t.note.t)}</small>` : ''}</p>`;
+    const c = compare(w, it);
+    const t = target(it.ex);
+    if (c.record) records++;
+    if (t.note?.k === 'up') ups++;
+    const next = t.weight != null ? `${fmt(t.weight)} kg × ${repsText(ex, t.reps)}` : `${t.reps} ${ex.unit || 'toistoa'}${ex.perSide ? ' / puoli' : ''}`;
+    return `<div class="sum">
+      <div class="sum-top"><b>${ex.name}</b>${c.record ? '<span class="pr">★ Ennätys</span>' : ''}</div>
+      <div class="num">${it.sets.map(setText).join(', ')}${c.delta ? ` <span class="delta">${c.delta}</span>` : ''}</div>
+      <div class="muted small num">Ensi kerralla ${t.note?.k === 'up' ? '↑ ' : ''}${next}</div>
+    </div>`;
   }).join('');
+  const head = [records ? `${records} ${records === 1 ? 'ennätys' : 'ennätystä'}` : '', ups ? `${ups} ${ups === 1 ? 'liike etenee' : 'liikettä etenee'} ensi kerralla` : ''].filter(Boolean).join(' · ');
   return `
-    <header class="top"><h1>Treeni tallennettu ✓</h1></header>
+    <section class="sum-hero"><span class="big-ok">✓</span><h1>Treeni tallennettu</h1><p class="muted">${head || sessName(w.type)}</p></section>
     <section class="card stats">
       <div><b>${st.min}</b><span>min</span></div>
       <div><b>${st.sets}</b><span>sarjaa</span></div>
-      <div><b>${st.vol.toLocaleString('fi-FI')}</b><span>kg kuormaa</span></div>
+      <div><b>${st.vol.toLocaleString('fi-FI')}</b><span>kg yhteensä</span></div>
     </section>
-    <div class="section">Ensi kerralla</div>
-    <section class="card next-list">${next || '<p class="muted">Ei merkittyjä sarjoja.</p>'}</section>
+    <section class="card">${rows || '<p class="muted">Ei merkittyjä sarjoja.</p>'}</section>
     <button class="btn primary" data-act="home">Valmis</button>
   `;
 }
@@ -590,34 +667,101 @@ function vHistory() {
   return `<header class="top"><h1>Historia</h1><div class="week">${state.workouts.length} treeniä</div></header>${list}`;
 }
 
-function vProgress() {
-  const rows = Object.keys(EX).map((id) => {
-    const ex = EX[id];
-    const perfs = performances(id).slice().reverse();
-    if (!perfs.length) return '';
-    const series = perfs.map((p) => {
-      if (!ex.bw && !ex.unit && p.sets.some((s) => s.w)) return Math.max(...p.sets.map((s) => (s.w || 0) * (1 + (s.r || 0) / 30)));
-      return Math.max(...p.sets.map((s) => s.r || 0));
-    });
-    const last = perfs[perfs.length - 1];
-    const best = Math.max(...series);
-    const label = !ex.bw && !ex.unit && last.sets.some((s) => s.w) ? `Arvioitu 1RM paras ${fmt(Math.round(best))} kg` : `Paras ${fmt(best)} ${ex.unit || 'toistoa'}`;
-    return `
-      <section class="card prog">
-        <h3>${ex.name}</h3>${spark(series.slice(-12))}
-        <div class="meta">${dstr(last.w.start)}: ${last.sets.map(setText).join(', ')}</div>
-        <div class="meta">${label} · ${perfs.length} kertaa</div>
-      </section>`;
+function weekAt(k) { // k viikkoa taaksepäin, maanantai klo 0
+  const m = new Date(weekStart());
+  return new Date(m.getFullYear(), m.getMonth(), m.getDate() - 7 * k);
+}
+const weekTotal = (k) => { const a = weekAt(k).getTime(), b = weekAt(k - 1).getTime(); return state.workouts.filter((w) => w.start >= a && w.start < b).length; };
+
+function calendar() {
+  const today = new Date().toDateString();
+  const rows = [5, 4, 3, 2, 1, 0].map((k) => {
+    const m = weekAt(k);
+    const days = Array.from({ length: 7 }, (_, d) => {
+      const day = new Date(m.getFullYear(), m.getMonth(), m.getDate() + d);
+      const hit = state.workouts.some((w) => new Date(w.start).toDateString() === day.toDateString());
+      return `<span class="day ${hit ? 'on' : ''} ${day.toDateString() === today ? 'today' : ''}" ${hit ? `aria-label="${dstr(day)}: treeni"` : ''}>${day.getDate()}</span>`;
+    }).join('');
+    const n = weekTotal(k);
+    return `<div class="wk">${days}<span class="tot num ${n >= PER_WEEK ? 'ok' : ''}">${n}/${PER_WEEK}</span></div>`;
   }).join('');
-  return `<header class="top"><h1>Kehitys</h1></header>${rows || '<p class="empty">Kehityskäyrät ilmestyvät tänne ensimmäisten treenien jälkeen.</p>'}`;
+  let streak = weekTotal(0) >= PER_WEEK ? 1 : 0;
+  for (let k = 1; weekTotal(k) >= PER_WEEK; k++) streak++;
+  return `
+    <section class="card">
+      <h3>Viimeiset 6 viikkoa</h3>
+      <p class="muted small">${streak ? `${streak} ${streak === 1 ? 'täysi viikko' : 'täyttä viikkoa'} putkeen` : 'Tavoite 2 treeniä viikossa'}</p>
+      <div class="cal"><div class="wk head">${['ma', 'ti', 'ke', 'to', 'pe', 'la', 'su'].map((d) => `<span>${d}</span>`).join('')}<span></span></div>${rows}</div>
+    </section>`;
 }
-function spark(vals) {
-  if (vals.length < 2) return '<svg class="spark" viewBox="0 0 110 40"></svg>';
-  const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
-  const pts = vals.map((v, k) => [4 + (k * 102) / (vals.length - 1), 36 - ((v - lo) / span) * 32]);
-  const [lx, ly] = pts[pts.length - 1];
-  return `<svg class="spark" viewBox="0 0 110 40" aria-hidden="true"><polyline points="${pts.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' ')}"/><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="3"/></svg>`;
+
+const chartData = {};
+function vProgress() {
+  const inProgram = new Set(ROTATION.flatMap((t) => SESSIONS[t].items.flatMap((d) => d.options || [])));
+  const all = Object.keys(EX).map((id) => ({ id, perfs: performances(id).reverse() })).filter((x) => x.perfs.length);
+  all.sort((x, y) => y.perfs[y.perfs.length - 1].w.start - x.perfs[x.perfs.length - 1].w.start);
+  const now = all.filter((x) => inProgram.has(x.id)).map(progCard).join('');
+  const old = all.filter((x) => !inProgram.has(x.id)).map(progCard).join('');
+  return `<header class="top"><h1>Kehitys</h1></header>
+    ${calendar()}
+    ${now || (old ? '' : '<p class="empty">Kehityskäyrät ilmestyvät tänne ensimmäisten treenien jälkeen.</p>')}
+    ${old ? `<details class="old"><summary>Aiemman ohjelman liikkeet</summary>${old}</details>` : ''}`;
 }
+
+function progCard({ id, perfs }) {
+  const ex = EX[id];
+  const kg = usesKg(ex, perfs[perfs.length - 1].sets);
+  const pts = perfs.filter((p) => usesKg(ex, p.sets) === kg).slice(-20).map((p) => ({ t: p.w.start, v: Math.round(metric(ex, p.sets) * 10) / 10, s: p.sets.map(setText).join(', ') }));
+  const unit = kg ? 'kg' : ex.unit || 'toistoa';
+  const last = pts[pts.length - 1], diff = last.v - pts[0].v;
+  chartData[id] = { pts, unit };
+  return `
+    <section class="card prog">
+      <h3>${ex.name}</h3>
+      <div class="big num">${fmt(Math.round(last.v))}<small> ${unit}</small>${diff >= 0.5 ? `<span class="delta">+${fmt(Math.round(diff))}</span>` : ''}</div>
+      <div class="muted small num" id="ro-${id}">${readout(last)}</div>
+      ${pts.length > 1 ? chart(id) : '<p class="muted small">Käyrä piirtyy toisesta kerrasta alkaen.</p>'}
+      <div class="muted small">${kg ? 'Arvioitu ykkösmaksimi' : 'Paras sarja'}</div>
+    </section>`;
+}
+const readout = (p) => `${dstr(p.t)}: ${p.s}`;
+
+const CH = { w: 320, h: 116, l: 34, r: 12, t: 10, b: 20 };
+function chart(id) {
+  const { pts } = chartData[id];
+  const t0 = pts[0].t, dt = pts[pts.length - 1].t - t0;
+  let lo = Math.floor(Math.min(...pts.map((p) => p.v))), hi = Math.ceil(Math.max(...pts.map((p) => p.v)));
+  if (hi - lo < 4) { hi += 2; lo = Math.max(0, lo - 2); }
+  pts.forEach((p, k) => {
+    p.x = CH.l + (dt ? (p.t - t0) / dt : k / (pts.length - 1)) * (CH.w - CH.l - CH.r);
+    p.y = CH.t + (1 - (p.v - lo) / (hi - lo)) * (CH.h - CH.t - CH.b);
+  });
+  const e = pts[pts.length - 1], base = CH.h - CH.b;
+  const d = (t) => new Date(t).toLocaleDateString('fi-FI', { day: 'numeric', month: 'numeric' });
+  return `<svg class="chart" data-chart="${id}" viewBox="0 0 ${CH.w} ${CH.h}" role="img" aria-label="${esc(EX[id].name)}: ${fmt(pts[0].v)} → ${fmt(e.v)}">
+    <line class="grid" x1="${CH.l}" x2="${CH.w - CH.r}" y1="${CH.t}" y2="${CH.t}"/><line class="grid" x1="${CH.l}" x2="${CH.w - CH.r}" y1="${base}" y2="${base}"/>
+    <text x="${CH.l - 6}" y="${CH.t + 4}" text-anchor="end">${hi}</text><text x="${CH.l - 6}" y="${base + 4}" text-anchor="end">${lo}</text>
+    <text x="${CH.l}" y="${CH.h - 3}">${d(t0)}</text><text x="${CH.w - CH.r}" y="${CH.h - 3}" text-anchor="end">${d(e.t)}</text>
+    <line class="cross" y1="${CH.t}" y2="${base}" x1="${e.x}" x2="${e.x}" visibility="hidden"/>
+    <polyline points="${pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}"/>
+    <circle cx="${e.x.toFixed(1)}" cy="${e.y.toFixed(1)}" r="5"/>
+  </svg>`;
+}
+// Käyrää koskettamalla näkee yksittäisen treenin tuloksen
+function chartTouch(e) {
+  const svg = e.target.closest?.('[data-chart]');
+  if (!svg) return;
+  const { pts, unit } = chartData[svg.dataset.chart];
+  const box = svg.getBoundingClientRect();
+  const x = ((e.clientX - box.left) / box.width) * CH.w;
+  const p = pts.reduce((b, q) => (Math.abs(q.x - x) < Math.abs(b.x - x) ? q : b));
+  const c = svg.querySelector('circle'), l = svg.querySelector('.cross');
+  c.setAttribute('cx', p.x); c.setAttribute('cy', p.y);
+  l.setAttribute('x1', p.x); l.setAttribute('x2', p.x); l.setAttribute('visibility', 'visible');
+  $(`#ro-${svg.dataset.chart}`).textContent = `${readout(p)} · ${fmt(Math.round(p.v))} ${unit}`;
+}
+document.addEventListener('pointerdown', chartTouch);
+document.addEventListener('pointermove', chartTouch);
 
 function vProgram() {
   const sess = ROTATION.map((t) => {
@@ -702,25 +846,65 @@ function startTimer(sec, label, ref) {
 }
 function clearTimer() { timer = null; saveTimer(); renderTimer(); }
 
+/* Koko ruudun ajastin; "Pienennä" vaihtaa sen palkiksi alareunaan */
+const RING_R = 130, RING_C = 2 * Math.PI * RING_R;
 function renderTimer() {
   const el = $('#timer');
-  if (!timer) { el.className = 'timer hidden'; el.innerHTML = ''; document.body.classList.remove('has-timer'); return; }
-  document.body.classList.add('has-timer');
-  el.classList.remove('hidden');
+  const full = !!timer && !timer.min;
+  document.body.classList.toggle('timer-full', full);
+  document.body.classList.toggle('has-timer', !!timer && !full);
+  if (!timer) { el.className = 'timer hidden'; el.innerHTML = ''; return; }
   const set = timerSet();
-  const hold = timer.kind === 'hold' || timer.kind === 'interval';
-  const chips = set && !hold ? `<div class="t-rir"><span>Toistoja jäi varastoon?</span>${RIR.map(([v, l]) => `<button class="chip ${set.rpe === v ? 'on' : ''}" data-act="rir" data-v="${v}">${l}</button>`).join('')}</div>` : '';
-  el.classList.toggle('hold', hold);
-  el.innerHTML = `<div class="in">
-    <div class="t-row">
-      <div class="t-label"><b id="t-title">${timer.phases ? timer.phases[timer.pi].l : 'Lepo'}</b><small id="t-sub">${esc(timerSub())}</small></div>
+  const rest = !timer.phases;
+  el.className = `timer ${full ? 'full' : 'bar'} ${rest ? 'rest' : 'hold'}`;
+  const chips = set && rest ? `<div class="t-rir"><span>Toistoja jäi varastoon?</span><div>${RIR.map(([v, l]) => `<button class="chip ${set.rpe === v ? 'on' : ''}" data-act="rir" data-v="${v}">${l}</button>`).join('')}</div></div>` : '';
+  const title = `<b id="t-title">${timer.phases ? timer.phases[timer.pi].l : 'Lepo'}</b>`;
+  const adj = '<button data-act="t-minus" aria-label="15 s vähemmän">−15</button><button data-act="t-plus" aria-label="15 s lisää">+15</button>';
+  el.innerHTML = full ? `<div class="in">
+    <button class="t-min" data-act="t-min">Pienennä</button>
+    <div class="t-head">${title}</div>
+    <div class="ring">
+      <svg viewBox="0 0 280 280" aria-hidden="true"><circle class="trk" cx="140" cy="140" r="${RING_R}"/><circle id="t-ring" cx="140" cy="140" r="${RING_R}" stroke-dasharray="${RING_C}"/></svg>
       <div id="t-time" class="t-time">0:00</div>
-      <div class="t-btns"><button data-act="t-minus" aria-label="15 s vähemmän">−15</button><button data-act="t-plus" aria-label="15 s lisää">+15</button><button data-act="t-skip" aria-label="Sulje ajastin">✕</button></div>
+    </div>
+    <div class="t-adj">${adj}</div>
+    ${chips}
+    ${nextUp()}
+    <button class="btn" id="t-go" data-act="t-skip">${rest ? 'Ohita lepo' : 'Pysäytä'}</button>
+  </div>` : `<div class="in">
+    <div class="t-row">
+      <button class="t-label" data-act="t-min" aria-label="Suurenna ajastin">${title}<small id="t-sub">${esc(timerSub())}</small></button>
+      <div id="t-time" class="t-time">0:00</div>
+      <div class="t-btns">${adj}<button data-act="t-skip" aria-label="Sulje ajastin">✕</button></div>
     </div>
     <div class="t-bar"><i id="t-fill"></i></div>
-    ${chips}
   </div>`;
   tick();
+}
+function nextUp() {
+  let head = 'Seuraavaksi', main = '', sub = '';
+  if (timer.kind === 'interval') {
+    const ph = timer.phases[timer.pi], nx = timer.phases[timer.pi + 1];
+    if (ph.pre) { main = nx.l; sub = 'Säädä matto valmiiksi'; }
+    else {
+      head = `${ph.name} · jakso ${timer.offset + timer.pi + 1}/${timer.offset + timer.phases.length}`;
+      main = nx ? `Seuraavaksi ${nx.l}` : 'Viimeinen jakso';
+    }
+  } else if (timer.kind === 'hold') {
+    head = 'Käynnissä'; main = esc(timer.label);
+  } else {
+    const a = state.active;
+    if (!a) return '';
+    const it = a.items[focusIdx()];
+    if (!it) main = 'Kaikki liikkeet tehty';
+    else if (it.flow) { main = FLOWS[it.flow].name; sub = FLOWS[it.flow].time; }
+    else {
+      const j = it.sets.findIndex((s) => !s.done), s = it.sets[j];
+      main = exName(it.ex);
+      if (s) sub = `Sarja ${j + 1}/${it.sets.length} · ${num(s.w) ? esc(s.w) + ' kg × ' : ''}${esc(s.r)}${EX[it.ex].unit ? ' ' + EX[it.ex].unit : num(s.w) ? '' : ' toistoa'}`;
+    }
+  }
+  return `<div class="t-next num"><span>${esc(head)}</span><b>${main}</b>${sub ? `<em>${sub}</em>` : ''}</div>`;
 }
 function timerSub() {
   if (timer.kind !== 'interval') return timer.label;
@@ -738,18 +922,22 @@ function tick() {
   if (el && state.active) el.textContent = mmss((Date.now() - state.active.start) / 1000);
   if (!timer) return;
   const left = (timer.end - Date.now()) / 1000;
-  const tEl = $('#t-time'), fill = $('#t-fill'), box = $('#timer');
+  const tEl = $('#t-time'), fill = $('#t-fill'), ring = $('#t-ring'), box = $('#timer');
   if (!tEl) return;
   tEl.textContent = left > 0 ? mmss(Math.ceil(left)) : '+' + mmss(-left);
-  fill.style.width = Math.min(100, Math.max(0, (1 - left / timer.total) * 100)) + '%';
+  const used = Math.min(1, Math.max(0, 1 - left / timer.total));
+  if (fill) fill.style.width = used * 100 + '%';
+  if (ring) ring.style.strokeDashoffset = RING_C * used;
   if (left <= 0 && timer.phases) { advanceHold(); return; }
   if (left <= 0) {
     box.classList.add('over');
     $('#t-title').textContent = 'Lepo ohi!';
+    const go = $('#t-go'); if (go) go.textContent = 'Jatka treeniä';
     if (!timer.fired) { timer.fired = true; saveTimer(); if (-left < 5) alarm(); }
     if (-left > 600) clearTimer();
   } else {
     box.classList.remove('over');
+    const go = $('#t-go'); if (go) go.textContent = timer.phases ? 'Pysäytä' : 'Ohita lepo';
     $('#t-title').textContent = timer.phases ? timer.phases[timer.pi].l : 'Lepo';
     const sub = $('#t-sub'); if (sub) sub.textContent = timerSub();
   }
@@ -766,6 +954,7 @@ function advanceHold() {
       if (Date.now() - timer.end < -1000) tone(timer.kind === 'interval' ? 2 : 1);
     } else if (timer.kind === 'interval') {
       if (Date.now() - timer.end < 5000) alarm();
+      if (state.active && !itemOpen(state.active.items[timer.ref.i])) advance(timer.ref.i);
       clearTimer(); render();
       return;
     } else {
@@ -864,11 +1053,31 @@ document.addEventListener('click', (e) => {
       break;
     case 'done': {
       const it = a.items[i], s = it.sets[j];
-      if (s.done) { s.done = false; s.rpe = null; save(); render(); break; }
+      if (s.done) { s.done = false; s.rpe = null; a.focus = i; save(); if (timer?.ref?.i === i && timer.ref.j === j) clearTimer(); render(); break; }
       if (num(s.r) == null) { const inp = document.querySelector(`input[data-f="r"][data-i="${i}"][data-j="${j}"]`); inp?.focus(); break; }
       ensureAudio();
       completeSet(i, j);
-      render();
+      render(); window.scrollTo(0, 0);
+      break;
+    }
+    case 'nudge': {
+      const s = a.items[i].sets[j], ex = EX[a.items[i].ex], by = +d.by;
+      const v = num(s[d.f]);
+      // Tyhjästä painosta aloitetaan järkevästä lukemasta (tyhjä tanko / kevyt käsipaino)
+      const from = v == null && d.f === 'w' && !ex.bw ? (by > 0 ? (ex.warmup ? 20 : ex.inc < 2 ? 5 : 10) - by : 0) : v ?? 0;
+      s[d.f] = fmt(Math.max(d.f === 'r' ? 1 : 0, from + by));
+      save();
+      document.querySelector(`input[data-f="${d.f}"][data-i="${i}"][data-j="${j}"]`).value = s[d.f];
+      break;
+    }
+    case 'focus':
+      a.focus = i; if (a.items[i].skipped) a.items[i].skipped = false;
+      swapOpen = null; save(); render(); window.scrollTo(0, 0);
+      break;
+    case 'next': {
+      const it = a.items[i];
+      if (it.flow && itemOpen(it)) it.skipped = true;
+      advance(i); render(); window.scrollTo(0, 0);
       break;
     }
     case 'hold': {
@@ -930,7 +1139,9 @@ document.addEventListener('click', (e) => {
     case 'step': {
       const it = a.items[i], k = +d.k;
       it.checked = it.checked.includes(k) ? it.checked.filter((x) => x !== k) : [...it.checked, k];
-      save(); render();
+      save();
+      if (!itemOpen(it) && !(timer?.kind === 'interval' && timer.ref.i === i)) { advance(i); window.scrollTo(0, 0); }
+      render();
       break;
     }
     case 'finish': finishWorkout(); break;
@@ -939,7 +1150,8 @@ document.addEventListener('click', (e) => {
       break;
     case 't-minus': if (timer) { timer.end -= 15000; timer.fired = timer.end <= Date.now(); saveTimer(); tick(); } break;
     case 't-plus': if (timer) { timer.end = Math.max(timer.end, Date.now()) + 15000; timer.total += 15; timer.fired = false; saveTimer(); tick(); } break;
-    case 't-skip': clearTimer(); break;
+    case 't-skip': { const was = timer?.phases; clearTimer(); if (was) render(); break; }
+    case 't-min': if (timer) { timer.min = !timer.min; saveTimer(); renderTimer(); } break;
     case 'delw':
       if (confirm('Poistetaanko treeni historiasta pysyvästi?')) { state.workouts = state.workouts.filter((w) => w.id !== d.id); save(); render(); }
       break;
@@ -959,6 +1171,7 @@ function completeSet(i, j) {
   for (let k = j + 1; k < it.sets.length; k++) if (!it.sets[k].done) { it.sets[k].w = s.w; if (ex.unit === 's') it.sets[k].r = s.r; }
   save();
   const next = it.sets.findIndex((x) => !x.done);
+  if (next < 0) advance(i); else state.active.focus = i;
   startTimer(ex.rest, next >= 0 ? `${ex.name} · sarja ${next + 1}` : `Seuraavaksi: ${nextExName(i)}`, { i, j });
 }
 
