@@ -34,7 +34,7 @@ const EX = {
   hipthrustbb: { name: 'Lantionnosto tangolla', q: 'barbell hip thrust technique', sets: 2, reps: [6, 10], start: null, inc: 5, rest: 180, restText: '3–5 min', rpe: '2 RIR', warmup: true,
                  cue: 'Lapaluut penkin reunalla, leuka kohti rintaa. Sääret pystyssä yläasennossa, purista pakarat 1 s.' },
   // Sama tunniste kuin aiemmassa ohjelmassa -> historia ja painot jatkuvat
-  hipthrust:   { name: 'Lantionnosto laitteessa', q: 'hip thrust machine technique', sets: 2, reps: [6, 10], start: null, inc: 5, rest: 180, restText: '3–5 min', rpe: '2 RIR', warmup: true,
+  hipthrust:   { name: 'Lantionnosto laitteessa', q: 'hip thrust machine technique', sets: 2, reps: [6, 10], start: 45, startReps: 9, inc: 5, rest: 180, restText: '3–5 min', rpe: '2 RIR', warmup: true,
                  cue: 'Leuka kohti rintaa, kylkiluut alas. Purista pakarat yläasennossa 1 s, älä notkista alaselkää.' },
   sumodl:      { name: 'Sumomaastaveto', q: 'sumo deadlift technique', sets: 2, reps: [6, 10], start: null, inc: 2.5, rest: 180, restText: '3–5 min', rpe: '2 RIR', warmup: true,
                  cue: 'Leveä haara, varpaat ulos, ote hartioiden levyisesti jalkojen välistä. Polvet ulos, rinta ylös.' },
@@ -184,7 +184,7 @@ const SESSIONS = {
 };
 // Aiemman ohjelman treenit (historiaa varten)
 const LEGACY = { A: 'Voima A (vanha ohjelma)', B: 'Voima B (vanha ohjelma)', C: 'Keskivartalo (vanha ohjelma)' };
-const VERSION = 'v6';
+const VERSION = 'v7';
 const ROTATION = ['P1', 'P2'];
 const PER_WEEK = 2;
 const RECOVERY_H = 48;
@@ -305,6 +305,10 @@ function target(exId, ctx = {}) {
       reps = hard ? Math.max(min, lo) : Math.min(top, Math.max(min, lo + 1));
       note = { k: 'same', t: hard ? 'Edellinen meni täysillä – sama kuorma, tavoite 2 toistoa varastoon.' : `Sama kuorma, tavoite ${reps} ${ex.unit || 'toistoa'} joka sarjaan.` };
     }
+  } else if (ex.startReps && weight != null) {
+    // Käyttäjän ilmoittama viimeisin tulos, kun historiaa ei ole
+    reps = Math.min(top, ex.startReps + 1);
+    note = { k: 'same', t: `Viimeksi ${fmt(weight)} kg × ${ex.startReps} – sama kuorma, tavoite ${reps} toistoa joka sarjaan.` };
   } else if (!ex.bw && weight == null) {
     note = { k: 'new', t: 'Ensimmäinen kerta: hae paino, jolla toistohaarukan alaraja onnistuu ja 2 toistoa jää varastoon.' };
   } else if (!ex.bw) {
