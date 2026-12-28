@@ -181,10 +181,13 @@ const SESSIONS = {
     { slot: 'Apuliike · epäkäs', options: ['hishrug', 'wideupright', 'bbshrug'] },
     { flow: 'cardio' },
   ] },
+  // Pelkkä kävely: valitaan etusivulta, ei kuulu voimapäivien vuorotteluun
+  W: { code: 'K', name: 'Kävely', time: '30 min', items: [{ flow: 'cardio' }] },
 };
+const isStrength = (w) => w.type !== 'W';
 // Aiemman ohjelman treenit (historiaa varten)
 const LEGACY = { A: 'Voima A (vanha ohjelma)', B: 'Voima B (vanha ohjelma)', C: 'Keskivartalo (vanha ohjelma)' };
-const VERSION = 'v8';
+const VERSION = 'v9';
 const ROTATION = ['P1', 'P2'];
 const PER_WEEK = 2;
 const RECOVERY_H = 48;
@@ -216,7 +219,7 @@ const setText = (s) => (num(s.w) ? `${fmt(num(s.w))}×` : '') + (s.r ?? '?');
 function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
 function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* täynnä tai estetty */ } }
 
-const DEFAULT = { workouts: [], active: null, choices: {}, settings: { sound: true, vibrate: true } };
+const DEFAULT = { workouts: [], active: null, choices: {}, settings: { sound: true, vibrate: true, walk: true } };
 let state = Object.assign({}, DEFAULT, load(KEY, {}));
 state.settings = Object.assign({}, DEFAULT.settings, state.settings);
 // Ohjelmaan lisätyt osiot (esim. kävely) myös jo aloitettuun treeniin
@@ -342,7 +345,7 @@ function startWorkout(type, readiness) {
   const light = readiness === 'low';
   const ctx = { light };
   const items = SESSIONS[type].items.map((def, i) => {
-    if (def.flow) return { flow: def.flow, checked: [] };
+    if (def.flow) return { flow: def.flow, checked: [], skipped: type !== 'W' && !!FLOWS[def.flow].run && !state.settings.walk };
     const chosen = state.choices[`${type}-${i}`];
     const exId = def.options.includes(chosen) ? chosen : def.options[0];
     return makeItem(exId, i, ctx);
@@ -398,8 +401,12 @@ function finishWorkout() {
     ? { flow: it.flow, checked: it.checked }
     : { slot: it.slot, ex: it.ex, sets: it.sets.filter((s) => s.done).map((s) => ({ w: num(s.w), r: num(s.r), rpe: s.rpe ?? null, done: true })) });
   const count = items.reduce((n, it) => n + (it.sets ? it.sets.length : 0), 0);
+  if (a.type === 'W') {
+    const c = items[0].checked.length, all = FLOWS.cardio.steps.length;
+    if (c < all && !confirm(`Jaksoja tehty ${c}/${all}. Tallennetaanko kävely?`)) return;
+  }
   const open = a.items.some((it) => it.ex && itemOpen(it));
-  if ((open || !count) && !confirm(count ? 'Lopetetaanko ja tallennetaan treeni? Merkitsemättömät sarjat jätetään pois.' : 'Yhtään sarjaa ei ole merkitty tehdyksi. Tallennetaanko silti?')) return;
+  if (a.type !== 'W' && (open || !count) && !confirm(count ? 'Lopetetaanko ja tallennetaan treeni? Merkitsemättömät sarjat jätetään pois.' : 'Yhtään sarjaa ei ole merkitty tehdyksi. Tallennetaanko silti?')) return;
   const w = { id: a.id, type: a.type, start: a.start, end: Date.now(), light: a.light, readiness: a.readiness, items };
   state.workouts.push(w);
   state.active = null;
@@ -411,7 +418,7 @@ function finishWorkout() {
 }
 
 function nextType() {
-  const last = state.workouts[state.workouts.length - 1];
+  const last = state.workouts.filter(isStrength).pop();
   if (!last || !ROTATION.includes(last.type)) return ROTATION[0];
   return ROTATION[(ROTATION.indexOf(last.type) + 1) % ROTATION.length];
 }
@@ -420,7 +427,7 @@ function weekStart() {
   const d = (n.getDay() + 6) % 7;
   return new Date(n.getFullYear(), n.getMonth(), n.getDate() - d).getTime();
 }
-const weekCount = () => state.workouts.filter((w) => w.start >= weekStart()).length;
+const weekCount = () => state.workouts.filter((w) => isStrength(w) && w.start >= weekStart()).length;
 
 function stats(w) {
   let sets = 0, vol = 0;
@@ -436,7 +443,7 @@ function vHome() {
   const S = SESSIONS[next];
   const wc = weekCount();
   const dots = Array.from({ length: PER_WEEK }, (_, i) => `<i class="${i < wc ? 'on' : ''}"></i>`).join('');
-  const last = state.workouts[state.workouts.length - 1];
+  const last = state.workouts.filter(isStrength).pop();
   let rec;
   if (!last) {
     rec = '<div class="banner"><b>2-2-2</b> – kaksi koko kropan treeniä viikossa, kaksi sarjaa per liike, kaksi toistoa varastoon.</div>';
@@ -455,20 +462,23 @@ function vHome() {
   return `
     <header class="top"><h1>Salitreeni</h1><div class="week">Viikko <span class="dots">${dots}</span></div></header>
     <section class="card hero">
+      <span class="hero-num" aria-hidden="true">${S.code}</span>
       <div class="eyebrow">Seuraavaksi</div>
-      <div class="hero-title">${badge(next)}<h2>${S.name}</h2></div>
-      <div class="muted small">${S.time} · 2 sarjaa · 2 toistoa varastoon</div>
+      <h2>${S.name}</h2>
+      <div class="small">${S.time} · 2 sarjaa · 2 toistoa varastoon</div>
       <ul>${sessionList(next).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-      <button class="btn primary" data-act="pick" data-type="${next}">Aloita treeni</button>
+      <button class="btn primary" data-act="pick" data-type="${next}">Avaa treeni</button>
     </section>
     ${rec}
-    <div class="section">Tai valitse toinen</div>
-    <div class="choices one">${others}</div>
+    <div class="section">Muut harjoitukset</div>
+    <div class="choices one">${others}
+      <button class="choice" data-act="walk">${badge('W')}<b>Kävely juoksumatolla</b><span>30 min · 6 jaksoa · kulma 2–12 %</span></button>
+    </div>
     ${standalone ? '' : '<p class="hint">Vinkki: lisää sovellus kotinäytölle (Safari → Jaa → Lisää Koti-valikkoon), niin se aukeaa koko näytölle ja toimii ilman verkkoa.</p>'}
   `;
 }
 function sessionList(t) {
-  return SESSIONS[t].items.filter((d) => !d.flow || FLOWS[d.flow].run).map((d) => {
+  return SESSIONS[t].items.filter((d) => !d.flow || (FLOWS[d.flow].run && state.settings.walk)).map((d) => {
     if (d.flow) return `${FLOWS[d.flow].name} ${FLOWS[d.flow].time}`;
     const idx = SESSIONS[t].items.indexOf(d);
     const c = state.choices[`${t}-${idx}`];
@@ -477,14 +487,37 @@ function sessionList(t) {
 }
 const sessionSummary = (t) => sessionList(t).slice(0, 4).join(' · ');
 
-function vReady(type) {
+function vReady(v) {
+  const S = SESSIONS[v.type];
+  const rows = S.items.map((d, i) => {
+    if (d.flow && !FLOWS[d.flow].run) return '';
+    if (d.flow) {
+      const on = state.settings.walk;
+      return `<button class="toggle walk ${on ? 'on' : ''}" data-act="r-walk" role="switch" aria-checked="${on}"><span><b>${FLOWS[d.flow].name}</b><small>Treenin lopuksi · ${FLOWS[d.flow].time}</small></span><i></i></button>`;
+    }
+    const c = state.choices[`${v.type}-${i}`];
+    const id = d.options.includes(c) ? c : d.options[0];
+    const t = target(id, { light: v.r === 'low' });
+    const open = v.open === i;
+    const plan = `${t.sets} × ${repsText(EX[id], t.reps)}${t.weight != null ? ` · ${fmt(t.weight)} kg` : ''}`;
+    return `<div class="pick ${open ? 'open' : ''}">
+      <button class="pick-row" data-act="r-open" data-i="${i}" aria-expanded="${open}"><span><small>${esc(d.slot)}</small><b>${exName(id)}</b><small class="num">${plan}</small></span><em aria-hidden="true">⇄</em></button>
+      ${open ? `<div class="swap">${d.options.map((o) => {
+        const p = performances(o)[0];
+        return `<button class="swap-opt ${o === id ? 'on' : ''}" data-act="r-pick" data-i="${i}" data-ex="${o}">${exName(o)}<small>${p ? `viimeksi ${p.sets.map(setText).join(', ')}` : 'ei vielä tehty'}</small></button>`;
+      }).join('')}</div>` : ''}
+    </div>`;
+  }).join('');
+  const moods = [['low', '😮‍💨', 'Väsynyt'], ['ok', '🙂', 'Normaali'], ['good', '💪', 'Hyvä olo']];
+  const hint = { low: 'Kevyt päivä: painot −10 %, jätä 3–4 toistoa varastoon.', ok: '2 sarjaa, 2 toistoa varastoon.', good: 'Ohjelman mukaan – ei silti ylimääräisiä sarjoja.' }[v.r];
   return `
-    <header class="top"><button class="back" data-act="home" aria-label="Takaisin">‹</button><h1>Miten jaksat tänään?</h1></header>
-    <p class="muted" style="margin-bottom:16px">Uni, stressi ja fiilis. Rehellinen vastaus säätää kuorman – voimaa rakennetaan levänneellä hermostolla.</p>
-    <button class="ready-opt" data-act="start" data-type="${type}" data-r="low"><span class="emo">😮‍💨</span><div><b>Väsynyt tai kuormittunut</b><span>Kevyt päivä: painot −10 %, jätä 3–4 toistoa varastoon</span></div></button>
-    <button class="ready-opt" data-act="start" data-type="${type}" data-r="ok"><span class="emo">🙂</span><div><b>Ihan normaali</b><span>2 sarjaa, 2 toistoa varastoon</span></div></button>
-    <button class="ready-opt" data-act="start" data-type="${type}" data-r="good"><span class="emo">💪</span><div><b>Hyvä olo</b><span>Ohjelman mukaan – ei silti ylimääräisiä sarjoja</span></div></button>
-    <p class="muted small" style="margin-top:14px">Jos olo on todella huono, kävely tai lepo on parempi valinta kuin raskas treeni. Ohjelma joustaa – kaksi treeniä viikossa riittää.</p>
+    <header class="top"><button class="back" data-act="home" aria-label="Takaisin">‹</button><h1>${S.name}</h1></header>
+    <div class="section">Liikkeet · vaihda napauttamalla</div>
+    <section class="card picks">${rows}</section>
+    <div class="section">Miten jaksat tänään?</div>
+    <div class="moods">${moods.map(([k, e, l]) => `<button class="mood ${v.r === k ? 'on' : ''}" data-act="r-mood" data-r="${k}" aria-pressed="${v.r === k}"><span>${e}</span>${l}</button>`).join('')}</div>
+    <p class="muted small">${hint}</p>
+    <div class="sticky"><button class="btn primary big" data-act="start" data-type="${v.type}" data-r="${v.r}">Aloita treeni</button></div>
   `;
 }
 
@@ -506,12 +539,12 @@ function vWorkout() {
     </header>
     <div class="segs" aria-hidden="true">${segs}</div>
     ${a.light && f >= 0 ? '<p class="muted small">Kevyt päivä: painot −10 %, jätä 3–4 toistoa varastoon.</p>' : ''}
-    ${f < 0 ? '<section class="card alldone"><span class="big-ok">✓</span><h2>Kaikki tehty</h2><button class="btn primary" data-act="finish">Tallenna treeni</button></section>' : cur.flow ? vFlow(cur, f) : vEx(cur, f, a)}
+    ${f < 0 ? `<section class="card alldone"><span class="big-ok">✓</span><h2>Kaikki tehty</h2><button class="btn primary" data-act="finish">${a.type === 'W' ? 'Tallenna kävely' : 'Tallenna treeni'}</button></section>` : cur.flow ? vFlow(cur, f) : vEx(cur, f, a)}
     ${todo.length ? `<div class="section">Tulossa</div><div class="rows todo">${todo.map((i) => itemRow(a.items[i], i)).join('')}</div>` : ''}
     ${done.length ? `<div class="section">Tehty</div><div class="rows">${done.map((i) => itemRow(a.items[i], i)).join('')}</div>` : ''}
     <div class="wk-end">
       ${f < 0 ? '' : '<button class="btn" data-act="finish">Lopeta ja tallenna</button>'}
-      <button class="btn ghost" data-act="discard">Hylkää treeni</button>
+      <button class="btn ghost" data-act="discard">${a.type === 'W' ? 'Hylkää kävely' : 'Hylkää treeni'}</button>
     </div>
   `;
 }
@@ -544,10 +577,10 @@ function vFlow(it, i) {
     </li>`).join('');
     return `
     <article class="card flow">
-      <div class="slot">Treenin jälkeen · ${f.time}</div><h3>${f.name}</h3>
+      <div class="slot">${state.active?.type === 'W' ? '' : 'Treenin jälkeen · '}${f.time}</div><h3>${f.name}</h3>
       <ul class="steps">${rows}</ul>
       ${done ? '' : `<button class="btn ${running ? '' : 'primary'}" data-act="interval" data-i="${i}">${running ? '■ Pysäytä ajastin' : '▶ Käynnistä jaksoajastin'}</button>`}
-      ${running ? '' : `<button class="btn ghost" data-act="next" data-i="${i}">${done ? 'Jatka' : 'Jätä väliin'}</button>`}
+      ${running || (state.active?.type === 'W' && !done) ? '' : `<button class="btn ghost" data-act="next" data-i="${i}">${done ? 'Jatka' : 'Jätä väliin'}</button>`}
     </article>`;
   }
   const li = (st, k) => `
@@ -621,10 +654,16 @@ function setPanel(ex, s, i, j) {
       <button class="btn primary big" data-act="done" data-i="${i}" data-j="${j}">Sarja ${j + 1} tehty</button>`;
 }
 
+const walkDone = (w) => w.items.find((it) => it.flow === 'cardio')?.checked?.length || 0;
 function vSummary(id) {
   const w = state.workouts.find((x) => x.id === id);
   if (!w) return vHome();
   const st = stats(w);
+  const walk = walkDone(w);
+  if (w.type === 'W') return `
+    <section class="sum-hero"><span class="big-ok">✓</span><h1>Kävely tallennettu</h1></section>
+    <section class="card stats two"><div><b>${st.min}</b><span>min</span></div><div><b>${walk}/${FLOWS.cardio.steps.length}</b><span>jaksoa</span></div></section>
+    <button class="btn primary" data-act="home">Valmis</button>`;
   const items = w.items.filter((it) => it.ex && EX[it.ex] && it.sets.length);
   let records = 0, ups = 0;
   const rows = items.map((it) => {
@@ -657,10 +696,10 @@ function vHistory() {
   if (!state.workouts.length) return '<header class="top"><h1>Historia</h1></header><p class="empty">Ei vielä treenejä. Ensimmäinen on aina tärkein.</p>';
   const list = state.workouts.slice().reverse().map((w) => {
     const st = stats(w);
-    const lines = w.items.filter((it) => it.sets && it.sets.length).map((it) => `<p><b>${esc(exName(it.ex))}</b>: ${it.sets.map(setText).map(esc).join(', ')}</p>`).join('');
+    const lines = w.items.filter((it) => it.sets && it.sets.length).map((it) => `<p><b>${esc(exName(it.ex))}</b>: ${it.sets.map(setText).map(esc).join(', ')}</p>`).join('') + (walkDone(w) ? `<p><b>${FLOWS.cardio.name}</b>: ${walkDone(w)}/${FLOWS.cardio.steps.length} jaksoa</p>` : '');
     return `
       <details class="card hist">
-        <summary>${badge(w.type)}<div><b>${esc(sessName(w.type))}${w.light ? ' · kevyt' : ''}</b><span>${dstr(w.start)} · ${st.min} min · ${st.sets} sarjaa</span></div></summary>
+        <summary>${badge(w.type)}<div><b>${esc(sessName(w.type))}${w.light ? ' · kevyt' : ''}</b><span>${dstr(w.start)} · ${st.min} min${w.type === 'W' ? '' : ` · ${st.sets} sarjaa`}</span></div></summary>
         <div class="hist-body">${lines || '<p class="muted">Ei sarjoja.</p>'}<button class="link danger" data-act="delw" data-id="${esc(w.id)}">Poista tämä treeni</button></div>
       </details>`;
   }).join('');
@@ -671,7 +710,7 @@ function weekAt(k) { // k viikkoa taaksepäin, maanantai klo 0
   const m = new Date(weekStart());
   return new Date(m.getFullYear(), m.getMonth(), m.getDate() - 7 * k);
 }
-const weekTotal = (k) => { const a = weekAt(k).getTime(), b = weekAt(k - 1).getTime(); return state.workouts.filter((w) => w.start >= a && w.start < b).length; };
+const weekTotal = (k) => { const a = weekAt(k).getTime(), b = weekAt(k - 1).getTime(); return state.workouts.filter((w) => isStrength(w) && w.start >= a && w.start < b).length; };
 
 function calendar() {
   const today = new Date().toDateString();
@@ -679,8 +718,9 @@ function calendar() {
     const m = weekAt(k);
     const days = Array.from({ length: 7 }, (_, d) => {
       const day = new Date(m.getFullYear(), m.getMonth(), m.getDate() + d);
-      const hit = state.workouts.some((w) => new Date(w.start).toDateString() === day.toDateString());
-      return `<span class="day ${hit ? 'on' : ''} ${day.toDateString() === today ? 'today' : ''}" ${hit ? `aria-label="${dstr(day)}: treeni"` : ''}>${day.getDate()}</span>`;
+      const that = state.workouts.filter((w) => new Date(w.start).toDateString() === day.toDateString());
+      const hit = that.some(isStrength), walk = !hit && that.length > 0;
+      return `<span class="day ${hit ? 'on' : walk ? 'walk' : ''} ${day.toDateString() === today ? 'today' : ''}" ${that.length ? `aria-label="${dstr(day)}: ${hit ? 'treeni' : 'kävely'}"` : ''}>${day.getDate()}</span>`;
     }).join('');
     const n = weekTotal(k);
     return `<div class="wk">${days}<span class="tot num ${n >= PER_WEEK ? 'ok' : ''}">${n}/${PER_WEEK}</span></div>`;
@@ -692,6 +732,7 @@ function calendar() {
       <h3>Viimeiset 6 viikkoa</h3>
       <p class="muted small">${streak ? `${streak} ${streak === 1 ? 'täysi viikko' : 'täyttä viikkoa'} putkeen` : 'Tavoite 2 treeniä viikossa'}</p>
       <div class="cal"><div class="wk head">${['ma', 'ti', 'ke', 'to', 'pe', 'la', 'su'].map((d) => `<span>${d}</span>`).join('')}<span></span></div>${rows}</div>
+      <p class="legend muted small"><i class="on"></i>Voimatreeni <i class="walk"></i>Kävely</p>
     </section>`;
 }
 
@@ -823,7 +864,7 @@ function vProgram() {
 function render() {
   let html;
   if (tab === 'train') {
-    if (view?.name === 'ready') html = vReady(view.type);
+    if (view?.name === 'ready') html = vReady(view);
     else if (view?.name === 'summary') html = vSummary(view.id);
     else if (state.active) html = vWorkout();
     else html = vHome();
@@ -1038,7 +1079,7 @@ document.addEventListener('click', (e) => {
   const a = state.active;
   switch (d.act) {
     case 'pick':
-      view = { name: 'ready', type: d.type };
+      view = { name: 'ready', type: d.type, r: 'ok', open: null };
       render(); window.scrollTo(0, 0);
       break;
     case 'start':
@@ -1047,6 +1088,15 @@ document.addEventListener('click', (e) => {
       view = null;
       render(); window.scrollTo(0, 0);
       break;
+    case 'walk':
+      startWorkout('W', 'ok');
+      view = null;
+      render(); window.scrollTo(0, 0);
+      break;
+    case 'r-open': view.open = view.open === i ? null : i; render(); break;
+    case 'r-pick': state.choices[`${view.type}-${i}`] = d.ex; view.open = null; save(); render(); break;
+    case 'r-mood': view.r = d.r; render(); break;
+    case 'r-walk': state.settings.walk = !state.settings.walk; save(); render(); break;
     case 'home':
       view = null;
       render(); window.scrollTo(0, 0);
