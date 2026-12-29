@@ -187,7 +187,7 @@ const SESSIONS = {
 const isStrength = (w) => w.type !== 'W';
 // Aiemman ohjelman treenit (historiaa varten)
 const LEGACY = { A: 'Voima A (vanha ohjelma)', B: 'Voima B (vanha ohjelma)', C: 'Keskivartalo (vanha ohjelma)' };
-const VERSION = 'v11';
+const VERSION = 'v12';
 const ROTATION = ['P1', 'P2'];
 const PER_WEEK = 2;
 const RECOVERY_H = 48;
@@ -281,11 +281,19 @@ function target(exId, ctx = {}) {
     const hard = p.sets.some((s) => (s.rpe || 0) >= 10);
     const miss = rs.some((r) => r < min);
     const lo = Math.min(...rs);
+    // Raskaimmissa sarjoissa jäi varastoon 4+ -> paino nousee heti, noin 5 % ja vähintään yhden pykälän
+    const heavy = p.sets.filter((s) => s.w === w);
+    const rated = heavy.filter((s) => s.rpe != null);
+    const easy = !ex.bw && !ex.unit && !!ex.inc && w > 0 && !miss && rated.length > 0 && rated.every((s) => s.rpe <= 6);
     weight = w;
 
     if (p.w.light) {
       if (w != null && !ex.bw) weight = roundTo(w / 0.9, stepOf(ex));
       note = { k: 'same', t: 'Edellinen kerta oli kevyt päivä – palataan normaaliin kuormaan.' };
+    } else if (easy) {
+      weight = w + Math.max(ex.inc, roundTo(w * 0.05, stepOf(ex)));
+      reps = allTop ? min : Math.max(min, Math.min(top, ...heavy.map((s) => s.r ?? 0)));
+      note = { k: 'up', t: `↑ Varaa jäi paljon, paino nousee: ${fmt(w)} → ${fmt(weight)} kg` };
     } else if (allTop && !hard) {
       if (!ex.bw && ex.inc && w != null) {
         weight = w + ex.inc;
@@ -933,6 +941,7 @@ function vProgram() {
         <li><b>Aloita haarukan alarajalta</b> painolla, jolla 2 toistoa jää varastoon.</li>
         <li><b>Lisää toistoja</b> joka kerta 1–2 per sarja, kun tekniikka pysyy.</li>
         <li><b>Kun molemmat sarjat yltävät ylärajaan</b>, paino nousee pienimmällä mahdollisella lisäyksellä ja toistot palaavat alarajaan.</li>
+        <li><b>Jos varastoon jää 4 toistoa tai enemmän</b>, paino nousee heti seuraavalla kerralla noin 5 %.</li>
         <li>Jos sarja meni täysillä (0 varastossa), paino pysyy. Kaksi kertaa vajaaksi → sovellus ehdottaa 10 % kevennystä.</li>
       </ul>
       <h3>Kevyt päivä</h3>

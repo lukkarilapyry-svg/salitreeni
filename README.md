@@ -18,7 +18,7 @@ Perustuu Alain Gonzalezin kirjaan *The 2-2-2 Method* (2025): **2 koko kropan tre
 
 Palautus: moninivelliikkeet 3–5 min, apuliikkeet noin 2 min. Jokaisella liikkeellä on kirjan mukaiset vaihtoehdot (⇄), ja valinta jää muistiin. Lisäksi lantionnoston voi vaihtaa laitteeseen (oma lisäys, ei kirjasta).
 
-**Progressio (tuplaprogressio):** kun molemmat sarjat yltävät toistohaarukan ylärajaan, paino nousee pienimmällä lisäyksellä ja toistot palaavat alarajaan. Jos varastoon jäi 0, paino pysyy. Kaksi kertaa vajaaksi → −10 %.
+**Progressio (tuplaprogressio):** kun molemmat sarjat yltävät toistohaarukan ylärajaan, paino nousee pienimmällä lisäyksellä ja toistot palaavat alarajaan. Jos raskaimmissa sarjoissa jäi varastoon 4+, paino nousee heti noin 5 %. Jos varastoon jäi 0, paino pysyy. Kaksi kertaa vajaaksi → −10 %.
 **Kevyt päivä:** "Väsynyt"-valinta = painot −10 %, 3–4 toistoa varastoon.
 **Kävely treenin jälkeen:** 30 min juoksumatolla, 6 × 5 min jaksot (kulma 2–12 %, 4,0–5,1 km/h). Jaksoajastin piippaa vaihdon kohdalla ja ruksaa tehdyt jaksot.
 **48 h:** etusivu kertoo, kauanko edellisestä treenistä on kulunut.
