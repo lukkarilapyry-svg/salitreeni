@@ -23,7 +23,7 @@ Palautus: moninivelliikkeet 3–5 min, apuliikkeet noin 2 min. Jokaisella liikke
 **Kävely treenin jälkeen:** 30 min juoksumatolla, 6 × 5 min jaksot (kulma 2–12 %, 4,0–5,1 km/h). Jaksoajastin piippaa vaihdon kohdalla ja ruksaa tehdyt jaksot.
 **48 h:** etusivu kertoo, kauanko edellisestä treenistä on kulunut.
 
-**Näkymät:** treenissä näkyy yksi liike kerrallaan ja lepoajastin täyttää ruudun. Treenin lopussa näkyvät ennätykset ja ensi kerran painot, Kehitys-sivulla viikkokalenteri ja käyrät. Värit Jääkiekkoliiton paletista: jää = tee tämä nyt, valkoinen/sininen = tehty, kulta = ennätys. Liikkeet valitaan ennen aloitusta, ja kävelyn voi tehdä myös omana harjoituksenaan (ei vaikuta voimapäivien vuorotteluun).
+**Näkymät:** treenissä näkyy yksi liike kerrallaan. Sarjan jälkeen kysytään varastoon jääneet toistot, ja sitten lepoaika näkyy isona alareunassa. Treenin lopussa näkyvät ennätykset ja ensi kerran painot, Kehitys-sivulla viikkokalenteri ja käyrät. Värit Jääkiekkoliiton paletista: jää = tee tämä nyt, valkoinen/sininen = tehty, kulta = ennätys. Liikkeet valitaan ennen aloitusta, ja kävelyn voi tehdä myös omana harjoituksenaan (ei vaikuta voimapäivien vuorotteluun).
 
 Ohjelma muokataan `app.js`:n alussa olevista `EX`- ja `SESSIONS`-taulukoista. Aiemman A/B/C-ohjelman treenit näkyvät edelleen historiassa.
 

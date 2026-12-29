@@ -287,9 +287,6 @@ body.has-timer { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)
 .ring .t-time { position: absolute; inset: 0; display: grid; place-items: center; font-size: 78px; font-size: 29cqw; }
 .t-adj { display: flex; gap: 12px; }
 .t-adj button { height: 46px; min-width: 76px; border-radius: 14px; background: var(--surface-2); font-weight: 700; }
-.t-rir { width: 100%; text-align: center; }
-.t-rir > span { display: block; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
-.t-rir > div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .chip { height: 48px; border-radius: 12px; background: var(--surface-2); font-weight: 700; font-size: 17px; }
 .chip.on { background: var(--text); color: var(--bg); }
 .t-next { width: 100%; margin-top: auto; text-align: center; }
@@ -297,7 +294,7 @@ body.has-timer { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)
 .t-next b { display: block; font-size: 21px; line-height: 1.25; }
 .t-next em { display: block; font-style: normal; font-size: 18px; }
 .timer.over { background: var(--accent); color: var(--accent-ink); }
-.over .t-next span, .over .t-rir > span, .over .t-min, .over .t-label small { color: var(--accent-ink); }
+.over .t-next span, .over .t-min, .over .t-label small { color: var(--accent-ink); }
 .over .ring .t-time { font-size: 24cqw; }
 .over .ring circle.trk { stroke: rgba(0,0,0,.14); }
 .over .ring #t-ring { visibility: hidden; }
@@ -340,3 +337,22 @@ details.old summary { padding: 12px 4px; font-weight: 600; color: var(--muted); 
 .legend i.on { background: var(--ok); }
 .legend i.walk { box-shadow: inset 0 0 0 2px var(--accent); margin-left: 10px; }
 .stats.two { grid-template-columns: 1fr 1fr; }
+
+/* Lepo: varastokysymys ja sen jälkeen pelkkä iso aika */
+.timer.ask { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--surface); border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; padding: 18px 16px calc(env(safe-area-inset-bottom) + 10px); box-shadow: 0 0 0 100vmax rgba(1,15,35,.6); text-align: center; }
+.ask-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; color: var(--muted); text-align: left; }
+.ask-top > span { flex: none; }
+.ask h2 { font-size: 23px; margin: 16px 0 14px; }
+.ask-opts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.ask-opts .chip { height: 64px; padding: 0; font-size: 22px; font-weight: 800; border-radius: 16px; }
+.ask .link { min-height: 44px; margin-top: 6px; }
+.ask.over .ask-top, .ask.over .link { color: var(--accent-ink); }
+.rest.bar .t-label { display: flex; align-items: baseline; gap: 8px; }
+.rest.bar .t-label b { flex: none; }
+.rest.bar .t-label small { font-size: 14px; }
+.rest.bar .t-time { flex: 1; font-size: 64px; line-height: 1.05; }
+.rest.bar .t-btns button { height: 48px; min-width: 50px; }
+body.has-timer { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 160px); }
+.toggle small { display: block; font-size: 13px; color: var(--muted); }
+.rest.bar.over .t-time { font-size: 52px; line-height: 67px; }
+.toggle + .btn { margin-top: 12px; }

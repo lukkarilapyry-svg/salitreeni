@@ -187,7 +187,7 @@ const SESSIONS = {
 const isStrength = (w) => w.type !== 'W';
 // Aiemman ohjelman treenit (historiaa varten)
 const LEGACY = { A: 'Voima A (vanha ohjelma)', B: 'Voima B (vanha ohjelma)', C: 'Keskivartalo (vanha ohjelma)' };
-const VERSION = 'v9';
+const VERSION = 'v10';
 const ROTATION = ['P1', 'P2'];
 const PER_WEEK = 2;
 const RECOVERY_H = 48;
@@ -219,7 +219,7 @@ const setText = (s) => (num(s.w) ? `${fmt(num(s.w))}×` : '') + (s.r ?? '?');
 function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
 function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* täynnä tai estetty */ } }
 
-const DEFAULT = { workouts: [], active: null, choices: {}, settings: { sound: true, vibrate: true, walk: true } };
+const DEFAULT = { workouts: [], active: null, choices: {}, settings: { sound: true, loud: false, vibrate: true, walk: true } };
 let state = Object.assign({}, DEFAULT, load(KEY, {}));
 state.settings = Object.assign({}, DEFAULT.settings, state.settings);
 // Ohjelmaan lisätyt osiot (esim. kävely) myös jo aloitettuun treeniin
@@ -845,8 +845,11 @@ function vProgram() {
     <section class="card">
       <h3>Asetukset</h3>
       <button class="toggle ${s.sound ? 'on' : ''}" data-act="set" data-k="sound"><span>Äänimerkki, kun lepo loppuu</span><i></i></button>
+      ${s.sound ? `<button class="toggle ${s.loud ? 'on' : ''}" data-act="set" data-k="loud"><span>Soi myös äänettömällä<small>Voi keskeyttää musiikin tai äänikirjan</small></span><i></i></button>
+      <button class="btn" data-act="testsound">Testaa ääni</button>
+      <p class="muted small">Jos testi ei kuulu, ota puhelimen äänetön tila pois ja nosta äänenvoimakkuutta.</p>` : ''}
       <button class="toggle ${s.vibrate ? 'on' : ''}" data-act="set" data-k="vibrate"><span>Värinä (Android)</span><i></i></button>
-      <p class="muted small">iPhonessa äänimerkki kuuluu vain, kun äänetön-kytkin ei ole päällä. Näyttö pysyy päällä treenin ajan.</p>
+      <p class="muted small">Näyttö pysyy päällä treenin ajan.</p>
     </section>
     <section class="card">
       <h3>Varmuuskopio</h3>
@@ -881,26 +884,46 @@ function render() {
    LEPOAJASTIN
    ========================================================================= */
 function startTimer(sec, label, ref) {
-  timer = { kind: 'rest', end: Date.now() + sec * 1000, total: sec, label, ref, wid: state.active?.id, fired: false };
+  timer = { kind: 'rest', ask: !!ref, end: Date.now() + sec * 1000, total: sec, label, ref, wid: state.active?.id, fired: false };
   saveTimer();
   renderTimer();
 }
 function clearTimer() { timer = null; saveTimer(); renderTimer(); }
 
-/* Koko ruudun ajastin; "Pienennä" vaihtaa sen palkiksi alareunaan */
+/* Lepo: ensin varastokysymys, sitten pelkkä iso aika alareunassa.
+   Pito ja kävely: koko ruutu, jonka "Pienennä" vaihtaa palkiksi. */
 const RING_R = 130, RING_C = 2 * Math.PI * RING_R;
 function renderTimer() {
   const el = $('#timer');
-  const full = !!timer && !timer.min;
+  const rest = !!timer && !timer.phases;
+  const full = !!timer && !rest && !timer.min;
+  const set = rest && timer.ask ? timerSet() : null;
   document.body.classList.toggle('timer-full', full);
   document.body.classList.toggle('has-timer', !!timer && !full);
   if (!timer) { el.className = 'timer hidden'; el.innerHTML = ''; return; }
-  const set = timerSet();
-  const rest = !timer.phases;
-  el.className = `timer ${full ? 'full' : 'bar'} ${rest ? 'rest' : 'hold'}`;
-  const chips = set && rest ? `<div class="t-rir"><span>Toistoja jäi varastoon?</span><div>${RIR.map(([v, l]) => `<button class="chip ${set.rpe === v ? 'on' : ''}" data-act="rir" data-v="${v}">${l}</button>`).join('')}</div></div>` : '';
-  const title = `<b id="t-title">${timer.phases ? timer.phases[timer.pi].l : 'Lepo'}</b>`;
+  el.className = `timer ${full ? 'full' : set ? 'ask' : 'bar'} ${rest ? 'rest' : 'hold'}`;
+  const title = `<b id="t-title">${rest ? 'Lepo' : timer.phases[timer.pi].l}</b>`;
   const adj = '<button data-act="t-minus" aria-label="15 s vähemmän">−15</button><button data-act="t-plus" aria-label="15 s lisää">+15</button>';
+  if (set) {
+    const it = state.active.items[timer.ref.i];
+    el.innerHTML = `<div class="in">
+      <div class="ask-top"><small>${esc(exName(it.ex))} · sarja ${timer.ref.j + 1} · ${esc(setText(set))}</small><span class="num">${title} <span id="t-time">0:00</span></span></div>
+      <h2>Montako toistoa jäi varastoon?</h2>
+      <div class="ask-opts">${RIR.map(([v, l]) => `<button class="chip" data-act="rir" data-v="${v}">${l}</button>`).join('')}</div>
+      <button class="link" data-act="rir">Ohita</button>
+    </div>`;
+    tick();
+    return;
+  }
+  if (rest) {
+    el.innerHTML = `<div class="in">
+      <div class="t-label">${title}<small id="t-sub">${esc(timerSub())}</small></div>
+      <div class="t-row"><div id="t-time" class="t-time">0:00</div><div class="t-btns">${adj}<button data-act="t-skip" aria-label="Sulje ajastin">✕</button></div></div>
+      <div class="t-bar"><i id="t-fill"></i></div>
+    </div>`;
+    tick();
+    return;
+  }
   el.innerHTML = full ? `<div class="in">
     <button class="t-min" data-act="t-min">Pienennä</button>
     <div class="t-head">${title}</div>
@@ -909,9 +932,8 @@ function renderTimer() {
       <div id="t-time" class="t-time">0:00</div>
     </div>
     <div class="t-adj">${adj}</div>
-    ${chips}
     ${nextUp()}
-    <button class="btn" id="t-go" data-act="t-skip">${rest ? 'Ohita lepo' : 'Pysäytä'}</button>
+    <button class="btn" id="t-go" data-act="t-skip">Pysäytä</button>
   </div>` : `<div class="in">
     <div class="t-row">
       <button class="t-label" data-act="t-min" aria-label="Suurenna ajastin">${title}<small id="t-sub">${esc(timerSub())}</small></button>
@@ -931,20 +953,7 @@ function nextUp() {
       head = `${ph.name} · jakso ${timer.offset + timer.pi + 1}/${timer.offset + timer.phases.length}`;
       main = nx ? `Seuraavaksi ${nx.l}` : 'Viimeinen jakso';
     }
-  } else if (timer.kind === 'hold') {
-    head = 'Käynnissä'; main = esc(timer.label);
-  } else {
-    const a = state.active;
-    if (!a) return '';
-    const it = a.items[focusIdx()];
-    if (!it) main = 'Kaikki liikkeet tehty';
-    else if (it.flow) { main = FLOWS[it.flow].name; sub = FLOWS[it.flow].time; }
-    else {
-      const j = it.sets.findIndex((s) => !s.done), s = it.sets[j];
-      main = exName(it.ex);
-      if (s) sub = `Sarja ${j + 1}/${it.sets.length} · ${num(s.w) ? esc(s.w) + ' kg × ' : ''}${esc(s.r)}${EX[it.ex].unit ? ' ' + EX[it.ex].unit : num(s.w) ? '' : ' toistoa'}`;
-    }
-  }
+  } else { head = 'Käynnissä'; main = esc(timer.label); }
   return `<div class="t-next num"><span>${esc(head)}</span><b>${main}</b>${sub ? `<em>${sub}</em>` : ''}</div>`;
 }
 function timerSub() {
@@ -973,12 +982,10 @@ function tick() {
   if (left <= 0) {
     box.classList.add('over');
     $('#t-title').textContent = 'Lepo ohi!';
-    const go = $('#t-go'); if (go) go.textContent = 'Jatka treeniä';
     if (!timer.fired) { timer.fired = true; saveTimer(); if (-left < 5) alarm(); }
     if (-left > 600) clearTimer();
   } else {
     box.classList.remove('over');
-    const go = $('#t-go'); if (go) go.textContent = timer.phases ? 'Pysäytä' : 'Ohita lepo';
     $('#t-title').textContent = timer.phases ? timer.phases[timer.pi].l : 'Lepo';
     const sub = $('#t-sub'); if (sub) sub.textContent = timerSub();
   }
@@ -1018,31 +1025,52 @@ function checkStep(i, k) {
 }
 setInterval(tick, 250);
 
-let actx = null;
-function ensureAudio() {
+/* iPhone: 'transient' soi muun äänen päällä mutta vaikenee äänettömällä,
+   'playback' soi aina mutta voi keskeyttää muun äänen. */
+function audioMode(type) {
+  try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* ei tuettu */ }
+}
+let actx = null, staleAudio = false;
+function ensureAudio() { // kutsutaan jokaisesta napautuksesta
+  if (!state.settings.sound) return;
   try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state === 'suspended') actx.resume();
+    // Taustalla käynnin jälkeen vanha äänikanava voi jäädä mykäksi, joten tehdään uusi
+    if (actx && (staleAudio || actx.state === 'closed')) { actx.close().catch(() => {}); actx = null; }
+    staleAudio = false;
+    if (!actx) { audioMode('transient'); actx = new (window.AudioContext || window.webkitAudioContext)(); }
+    if (actx.state !== 'running') actx.resume().catch(() => {}); // myös iPhonen "interrupted"
   } catch { /* ei ääntä */ }
 }
+document.addEventListener('click', ensureAudio, true);
 function alarm() {
   if (state.settings.vibrate && navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);
   tone(3);
 }
-function tone(n) {
+let modeTimer = 0;
+async function tone(n) {
   if (!state.settings.sound || !actx) return;
-  const t0 = actx.currentTime;
-  [0, 0.28, 0.56].slice(0, n).forEach((dt, k) => {
-    const o = actx.createOscillator(), g = actx.createGain();
-    o.type = 'sine';
-    o.frequency.value = n > 1 && k === n - 1 ? 1320 : 880;
-    g.gain.setValueAtTime(0.0001, t0 + dt);
-    g.gain.exponentialRampToValueAtTime(0.5, t0 + dt + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.2);
-    o.connect(g).connect(actx.destination);
-    o.start(t0 + dt);
-    o.stop(t0 + dt + 0.22);
-  });
+  try {
+    if (state.settings.loud) {
+      audioMode('playback');
+      clearTimeout(modeTimer);
+      modeTimer = setTimeout(() => audioMode('transient'), 2500);
+    }
+    if (actx.state !== 'running') await actx.resume();
+    const t0 = actx.currentTime + 0.05;
+    [0, 0.3, 0.6].slice(0, n).forEach((dt, k) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'triangle';
+      o.frequency.value = n > 1 && k === n - 1 ? 1320 : 880;
+      const len = n > 1 && k === n - 1 ? 0.5 : 0.22;
+      g.gain.setValueAtTime(0.0001, t0 + dt);
+      g.gain.exponentialRampToValueAtTime(0.9, t0 + dt + 0.01);
+      g.gain.setValueAtTime(0.9, t0 + dt + len * 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + len);
+      o.connect(g).connect(actx.destination);
+      o.start(t0 + dt);
+      o.stop(t0 + dt + len + 0.02);
+    });
+  } catch { /* ei ääntä */ }
 }
 
 let wakeLock = null;
@@ -1058,7 +1086,7 @@ async function updateWakeLock() {
     }
   } catch { /* ei tuettu */ }
 }
-document.addEventListener('visibilitychange', () => { updateWakeLock(); tick(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) staleAudio = true; updateWakeLock(); tick(); });
 
 /* =========================================================================
    TAPAHTUMAT
@@ -1154,7 +1182,9 @@ document.addEventListener('click', (e) => {
     }
     case 'rir': {
       const s = timerSet();
-      if (s) { const v = +d.v; s.rpe = s.rpe === v ? null : v; save(); render(); }
+      if (s && d.v != null) { s.rpe = +d.v; save(); }
+      if (timer) { timer.ask = false; saveTimer(); }
+      render();
       break;
     }
     case 'addset': {
@@ -1208,8 +1238,9 @@ document.addEventListener('click', (e) => {
     case 'set':
       state.settings[d.k] = !state.settings[d.k];
       save(); render();
-      if (d.k === 'sound' && state.settings.sound) { ensureAudio(); alarm(); }
+      if ((d.k === 'sound' || d.k === 'loud') && state.settings[d.k]) { ensureAudio(); alarm(); }
       break;
+    case 'testsound': ensureAudio(); alarm(); break;
     case 'export': exportData(); break;
     case 'import': $('#importFile').click(); break;
   }
