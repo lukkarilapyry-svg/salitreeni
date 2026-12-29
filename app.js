@@ -187,7 +187,7 @@ const SESSIONS = {
 const isStrength = (w) => w.type !== 'W';
 // Aiemman ohjelman treenit (historiaa varten)
 const LEGACY = { A: 'Voima A (vanha ohjelma)', B: 'Voima B (vanha ohjelma)', C: 'Keskivartalo (vanha ohjelma)' };
-const VERSION = 'v10';
+const VERSION = 'v11';
 const ROTATION = ['P1', 'P2'];
 const PER_WEEK = 2;
 const RECOVERY_H = 48;
@@ -219,7 +219,7 @@ const setText = (s) => (num(s.w) ? `${fmt(num(s.w))}×` : '') + (s.r ?? '?');
 function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
 function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* täynnä tai estetty */ } }
 
-const DEFAULT = { workouts: [], active: null, choices: {}, settings: { sound: true, loud: false, vibrate: true, walk: true } };
+const DEFAULT = { workouts: [], active: null, choices: {}, notes: {}, backup: { at: 0, snooze: 0 }, settings: { sound: true, loud: false, vibrate: true, walk: true } };
 let state = Object.assign({}, DEFAULT, load(KEY, {}));
 state.settings = Object.assign({}, DEFAULT.settings, state.settings);
 // Ohjelmaan lisätyt osiot (esim. kävely) myös jo aloitettuun treeniin
@@ -239,6 +239,7 @@ let timer = load(TKEY, null);
 let tab = 'train';
 let view = null;      // {name:'ready', type} | {name:'summary', id}
 let swapOpen = null;  // avoimen liikevaihdon indeksi
+let noteOpen = null;  // liike, jonka muistiinpanoa muokataan
 
 const save = () => store(KEY, state);
 const saveTimer = () => store(TKEY, timer);
@@ -322,6 +323,34 @@ function target(exId, ctx = {}) {
   return { sets, weight, reps, note, last: all[0] || null };
 }
 
+/* Montako kertaa peräkkäin liike ei ole edennyt. Kevyet päivät ohitetaan.
+   Laskenta alkaa alusta yli 4 viikon tauon tai kevennyksen jälkeen. */
+const STALL_AT = 4;
+const topKg = (sets) => Math.max(...sets.map((s) => s.w || 0));
+function stallCount(exId) {
+  const ex = EX[exId];
+  const best2 = (sets, f) => { const v = sets.map(f).sort((a, b) => b - a).slice(0, 2); return v.reduce((n, x) => n + x, 0) / v.length; };
+  const reps = (sets) => best2(sets, (s) => s.r || 0);
+  const score = (sets) => best2(sets, (s) => (s.w || 0) * (1 + (s.r || 0) / 30));
+  let prior = [], count = 0, prev = null;
+  for (const p of performances(exId).filter((x) => !x.w.light).reverse()) {
+    const kg = topKg(p.sets);
+    if (prev && (p.w.start - prev.w.start > 28 * 864e5 || kg < topKg(prev.sets) * 0.94)) prior = [];
+    const better = usesKg(ex, p.sets)
+      ? prior.every((q) => kg > topKg(q.sets)) || prior.every((q) => score(p.sets) > score(q.sets) + 0.01)
+      : prior.every((q) => kg > topKg(q.sets) || reps(p.sets) > reps(q.sets));
+    count = better ? 0 : count + 1;
+    prior.push(p); prev = p;
+  }
+  return count;
+}
+const stalled = (exId, t, light) => { const n = light || t.note?.k !== 'same' ? 0 : stallCount(exId); return n >= STALL_AT ? n : 0; };
+function lighter(ex, w) { // noin -10 %, vähintään yksi pykälä
+  if (ex.bw || !w) return null;
+  const x = Math.min(roundTo(w * 0.9, stepOf(ex)), w - stepOf(ex));
+  return x > 0 ? x : null;
+}
+
 function warmupText(ex, w) {
   if (!ex.warmup || w == null || w < 50) return '';
   const steps = [[20, 8]];
@@ -336,7 +365,7 @@ function makeItem(exId, slot, ctx) {
   const t = target(exId, ctx);
   return {
     slot, ex: exId,
-    plan: { sets: t.sets, weight: t.weight, reps: t.reps, note: t.note },
+    plan: { sets: t.sets, weight: t.weight, reps: t.reps, note: t.note, stall: stalled(exId, t, ctx?.light) },
     sets: Array.from({ length: t.sets }, () => ({ w: t.weight != null ? fmt(t.weight) : '', r: String(t.reps), rpe: null, done: false })),
   };
 }
@@ -369,7 +398,7 @@ function focusIdx() {
 function advance(i) {
   const a = state.active;
   a.focus = nextOpen(a.items, i);
-  swapOpen = null;
+  swapOpen = null; noteOpen = null;
   save();
 }
 
@@ -435,6 +464,10 @@ function stats(w) {
   return { sets, vol: Math.round(vol), min: Math.round(((w.end || Date.now()) - w.start) / 60000) };
 }
 
+const BACKUP_EVERY = 4;
+const unsaved = () => state.workouts.filter((w) => (w.end || w.start) > state.backup.at).length;
+const backupDue = () => unsaved() >= BACKUP_EVERY && state.workouts.length > state.backup.snooze;
+
 /* =========================================================================
    NÄKYMÄT
    ========================================================================= */
@@ -470,6 +503,9 @@ function vHome() {
       <button class="btn primary" data-act="pick" data-type="${next}">Avaa treeni</button>
     </section>
     ${rec}
+    ${backupDue() ? `<section class="card backup"><h3>Ota varmuuskopio</h3>
+      <p class="muted small">${unsaved()} treeniä on tallessa vain tässä puhelimessa. Valitse avautuvasta valikosta Tallenna Tiedostoihin.</p>
+      <div><button class="btn primary" data-act="export">Tallenna kopio</button><button class="btn" data-act="b-later">Myöhemmin</button></div></section>` : ''}
     <div class="section">Muut harjoitukset</div>
     <div class="choices one">${others}
       <button class="choice" data-act="walk">${badge('W')}<b>Kävely juoksumatolla</b><span>30 min · 6 jaksoa · kulma 2–12 %</span></button>
@@ -500,8 +536,9 @@ function vReady(v) {
     const t = target(id, { light: v.r === 'low' });
     const open = v.open === i;
     const plan = `${t.sets} × ${repsText(EX[id], t.reps)}${t.weight != null ? ` · ${fmt(t.weight)} kg` : ''}`;
+    const st = stalled(id, t, v.r === 'low');
     return `<div class="pick ${open ? 'open' : ''}">
-      <button class="pick-row" data-act="r-open" data-i="${i}" aria-expanded="${open}"><span><small>${esc(d.slot)}</small><b>${exName(id)}</b><small class="num">${plan}</small></span><em aria-hidden="true">⇄</em></button>
+      <button class="pick-row" data-act="r-open" data-i="${i}" aria-expanded="${open}"><span><small>${esc(d.slot)}</small><b>${exName(id)}</b><small class="num">${plan}</small>${st ? `<small class="stall-tag">Ei edistystä ${st} kertaan</small>` : ''}</span><em aria-hidden="true">⇄</em></button>
       ${open ? `<div class="swap">${d.options.map((o) => {
         const p = performances(o)[0];
         return `<button class="swap-opt ${o === id ? 'on' : ''}" data-act="r-pick" data-i="${i}" data-ex="${o}">${exName(o)}<small>${p ? `viimeksi ${p.sets.map(setText).join(', ')}` : 'ei vielä tehty'}</small></button>`;
@@ -607,6 +644,16 @@ function vEx(it, i, a) {
   const warm = it.sets.some((s) => s.done) ? '' : warmupText(ex, p.weight);
   const swap = swapOpen === i ? `<div class="swap">${def.options.map((id) => `
       <button class="swap-opt ${id === it.ex ? 'on' : ''}" data-act="choose" data-i="${i}" data-ex="${id}">${exName(id)}</button>`).join('')}</div>` : '';
+  const low = lighter(ex, p.weight);
+  const stallBox = p.stall && !it.stallOff && !it.sets.some((s) => s.done) ? `<div class="stall">
+      <b>Ei edistystä ${p.stall} kertaan</b>
+      <p>Tarkista ensin uni ja palautuminen. Voit myös keventää ja rakentaa uudelleen${def.options.length > 1 ? ' tai vaihtaa liikettä' : ''}.</p>
+      <div>${low ? `<button data-act="deload" data-i="${i}">Kevennä: ${fmt(low)} kg</button>` : ''}${def.options.length > 1 ? `<button data-act="swap" data-i="${i}">Vaihda liike</button>` : ''}<button data-act="stall-off" data-i="${i}">Jatka ennallaan</button></div>
+    </div>` : '';
+  const nt = state.notes[it.ex];
+  const noteBox = noteOpen === it.ex
+    ? `<div class="mynote-ed"><textarea data-note="${it.ex}" rows="3" maxlength="300" placeholder="Esim. penkki reiässä 4, kapea ote" aria-label="Oma muistiinpano">${esc(nt || '')}</textarea><button class="btn" data-act="note-ok">Valmis</button></div>`
+    : nt ? `<button class="mynote" data-act="note" data-ex="${it.ex}" aria-label="Muokkaa muistiinpanoa">${esc(nt)}<span aria-hidden="true">✎</span></button>` : '';
   const pills = it.sets.length > 1 || j < 0 ? `<div class="pills">${it.sets.map((s, k) => s.done
     ? `<button class="pill on num" data-act="done" data-i="${i}" data-j="${k}" aria-label="Korjaa sarja ${k + 1}">✓ ${esc(setText(s))}</button>`
     : `<span class="pill ${k === j ? 'cur' : ''}">Sarja ${k + 1}</span>`).join('')}</div>` : '';
@@ -622,12 +669,15 @@ function vEx(it, i, a) {
       <div class="lastline num">Tavoite ${it.sets.length} × ${repsText(ex)} · lepo ${ex.restText || mmss(ex.rest)}</div>
       ${last ? `<div class="lastline num">Viimeksi ${dstr(last.w.start)}: ${last.sets.map(setText).join(', ')}</div>` : ''}
       ${p.note ? `<div class="note ${p.note.k}">${esc(p.note.t)}</div>` : ''}
+      ${stallBox}
+      ${noteBox}
       ${warm ? `<div class="lastline num">${warm}</div>` : ''}
       ${pills}
       ${j < 0 ? `<p class="muted small">Napauta sarjaa, jos haluat korjata sen.</p><button class="btn primary" data-act="next" data-i="${i}">Jatka</button>` : setPanel(ex, it.sets[j], i, j)}
       <div class="row-actions">
         <button class="link" data-act="addset" data-i="${i}">+ sarja</button>
         ${it.sets.length > 1 && j >= 0 ? `<button class="link" data-act="delset" data-i="${i}">− sarja</button>` : ''}
+        ${nt || noteOpen === it.ex ? '' : `<button class="link" data-act="note" data-ex="${it.ex}">+ muistiinpano</button>`}
       </div>
       <details class="cue"><summary>Tekniikka ja video</summary><p>${esc(ex.cue)}</p><a class="vid" href="${ytUrl(ex.q || ex.name)}" target="_blank" rel="noopener">▶ Katso video (YouTube)</a></details>
     </article>`;
@@ -692,6 +742,53 @@ function vSummary(id) {
   `;
 }
 
+function vEdit(v) {
+  const rows = v.items.map((it, i) => {
+    if (!it.ex) return '';
+    const ex = EX[it.ex] || {};
+    const sets = it.sets.map((s, j) => {
+      const opts = [['', '–'], ...RIR];
+      if (s.rpe != null && !RIR.some(([k]) => k === s.rpe)) opts.push([s.rpe, fmt(10 - s.rpe)]);
+      const inp = (f, l, m) => `<label><small>${l}</small><input data-e="${f}" data-i="${i}" data-j="${j}" inputmode="${m}" value="${esc(s[f])}" aria-label="${l}, sarja ${j + 1}"></label>`;
+      return `<div class="ed-set">
+        ${ex.noW ? '<span></span>' : inp('w', ex.bw ? 'Lisäkg' : 'Kg', 'decimal')}
+        ${inp('r', ex.unit === 's' ? 'Sekunnit' : ex.unit === 'm' ? 'Metrit' : 'Toistot', 'numeric')}
+        <label><small>Varastoon</small><select data-e="rpe" data-i="${i}" data-j="${j}">${opts.map(([k, l]) => `<option value="${k}" ${String(s.rpe ?? '') === String(k) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <button data-act="e-del" data-i="${i}" data-j="${j}" aria-label="Poista sarja ${j + 1}">✕</button>
+      </div>`;
+    }).join('');
+    return `<section class="card ed"><h3>${esc(exName(it.ex))}</h3>${sets || '<p class="muted small">Ei sarjoja.</p>'}<button class="link" data-act="e-add" data-i="${i}">+ sarja</button></section>`;
+  }).join('');
+  const w = state.workouts.find((x) => x.id === v.id);
+  return `
+    <header class="top"><button class="back" data-act="e-cancel" aria-label="Takaisin">‹</button><h1>Korjaa treeniä</h1></header>
+    <p class="muted small">${esc(sessName(w.type))} · ${dstr(w.start)}<br>Seuraavan kerran painot lasketaan korjatuista tuloksista.</p>
+    ${rows}
+    <div class="sticky"><button class="btn primary big" data-act="e-save">Tallenna muutokset</button></div>`;
+}
+function openEdit(id) {
+  const w = state.workouts.find((x) => x.id === id);
+  if (!w) return;
+  view = { name: 'edit', id, dirty: false, items: w.items.map((it) => (it.ex ? { ...it, sets: (it.sets || []).map((s) => ({ ...s, w: fmt(num(s.w)), r: String(s.r ?? '') })) } : it)) };
+}
+function saveEdit() {
+  const v = view, w = state.workouts.find((x) => x.id === v.id);
+  for (let i = 0; i < v.items.length; i++) for (let j = 0; j < (v.items[i].sets || []).length; j++) {
+    const s = v.items[i].sets[j];
+    const bad = !(num(s.r) > 0) ? 'r' : s.w !== '' && !(num(s.w) >= 0) ? 'w' : '';
+    if (bad) { alert(`${exName(v.items[i].ex)}, sarja ${j + 1}: tarkista ${bad === 'r' ? 'toistot' : 'paino'}.`); document.querySelector(`[data-e="${bad}"][data-i="${i}"][data-j="${j}"]`)?.focus(); return; }
+  }
+  w.items = v.items.map((it) => (it.ex ? { ...it, sets: it.sets.map((s) => ({ ...s, w: num(s.w), r: num(s.r), done: true })) } : it));
+  // Käynnissä olevan treenin koskemattomat liikkeet saavat uudet painot
+  const a = state.active;
+  if (a) a.items = a.items.map((it) => {
+    const untouched = it.ex && it.sets.length === it.plan.sets && it.sets.every((s) => !s.done && s.w === fmt(it.plan.weight) && s.r === String(it.plan.reps));
+    return untouched && w.items.some((x) => x.ex === it.ex) ? makeItem(it.ex, it.slot, { light: a.light }) : it;
+  });
+  view = null;
+  save();
+}
+
 function vHistory() {
   if (!state.workouts.length) return '<header class="top"><h1>Historia</h1></header><p class="empty">Ei vielä treenejä. Ensimmäinen on aina tärkein.</p>';
   const list = state.workouts.slice().reverse().map((w) => {
@@ -700,7 +797,7 @@ function vHistory() {
     return `
       <details class="card hist">
         <summary>${badge(w.type)}<div><b>${esc(sessName(w.type))}${w.light ? ' · kevyt' : ''}</b><span>${dstr(w.start)} · ${st.min} min${w.type === 'W' ? '' : ` · ${st.sets} sarjaa`}</span></div></summary>
-        <div class="hist-body">${lines || '<p class="muted">Ei sarjoja.</p>'}<button class="link danger" data-act="delw" data-id="${esc(w.id)}">Poista tämä treeni</button></div>
+        <div class="hist-body">${lines || '<p class="muted">Ei sarjoja.</p>'}${w.type === 'W' ? '' : `<button class="link" data-act="edit" data-id="${esc(w.id)}">Korjaa tuloksia</button>`}<button class="link danger" data-act="delw" data-id="${esc(w.id)}">Poista tämä treeni</button></div>
       </details>`;
   }).join('');
   return `<header class="top"><h1>Historia</h1><div class="week">${state.workouts.length} treeniä</div></header>${list}`;
@@ -853,7 +950,7 @@ function vProgram() {
     </section>
     <section class="card">
       <h3>Varmuuskopio</h3>
-      <p class="muted small">Tiedot ovat vain tässä puhelimessa. Ota välillä varmuuskopio esim. iCloud Driveen.</p>
+      <p class="muted small">Tiedot ovat vain tässä puhelimessa. Ota välillä varmuuskopio esim. iCloud Driveen.<br>Viimeisin kopio: ${state.backup.at ? dstr(state.backup.at) : 'ei vielä otettu'}${unsaved() ? ` · ${unsaved()} treeniä sen jälkeen` : ''}</p>
       <button class="btn" data-act="export">Vie tiedot (JSON)</button>
       <button class="btn" data-act="import">Tuo varmuuskopiosta</button>
     </section>
@@ -871,7 +968,7 @@ function render() {
     else if (view?.name === 'summary') html = vSummary(view.id);
     else if (state.active) html = vWorkout();
     else html = vHome();
-  } else if (tab === 'history') html = vHistory();
+  } else if (tab === 'history') html = view?.name === 'edit' ? vEdit(view) : vHistory();
   else if (tab === 'progress') html = vProgress();
   else html = vProgram();
   $('#app').innerHTML = html;
@@ -1121,6 +1218,31 @@ document.addEventListener('click', (e) => {
       view = null;
       render(); window.scrollTo(0, 0);
       break;
+    case 'edit': openEdit(d.id); render(); window.scrollTo(0, 0); break;
+    case 'e-del': view.items[i].sets.splice(j, 1); view.dirty = true; render(); break;
+    case 'e-add': {
+      const sets = view.items[i].sets, l = sets[sets.length - 1];
+      sets.push({ w: l ? l.w : '', r: l ? l.r : '', rpe: null, done: true });
+      view.dirty = true; render();
+      break;
+    }
+    case 'e-cancel':
+      if (view.dirty && !confirm('Hylätäänkö muutokset?')) break;
+      view = null; render(); window.scrollTo(0, 0);
+      break;
+    case 'e-save': saveEdit(); if (!view) { render(); window.scrollTo(0, 0); } break;
+    case 'b-later': state.backup.snooze = state.workouts.length; save(); render(); break;
+    case 'note': noteOpen = d.ex; render(); document.querySelector('[data-note]')?.focus(); break;
+    case 'note-ok': noteOpen = null; render(); break;
+    case 'stall-off': a.items[i].stallOff = true; save(); render(); break;
+    case 'deload': {
+      const it = a.items[i], from = it.plan.weight, w = lighter(EX[it.ex], from);
+      it.plan.weight = w; it.stallOff = true;
+      it.plan.note = { k: 'same', t: `Kevennys: ${fmt(from)} → ${fmt(w)} kg. Rakenna tästä uudelleen ylöspäin.` };
+      it.sets.forEach((s) => { if (!s.done) s.w = fmt(w); });
+      save(); render();
+      break;
+    }
     case 'r-open': view.open = view.open === i ? null : i; render(); break;
     case 'r-pick': state.choices[`${view.type}-${i}`] = d.ex; view.open = null; save(); render(); break;
     case 'r-mood': view.r = d.r; render(); break;
@@ -1264,21 +1386,35 @@ function nextExName(i) {
 
 document.addEventListener('input', (e) => {
   const el = e.target;
+  if (el.dataset.note) {
+    const v = el.value.trim();
+    if (v) state.notes[el.dataset.note] = v; else delete state.notes[el.dataset.note];
+    save();
+    return;
+  }
+  if (el.dataset.e && view?.name === 'edit') {
+    const s = view.items[+el.dataset.i].sets[+el.dataset.j];
+    s[el.dataset.e] = el.dataset.e === 'rpe' ? num(el.value) : el.value;
+    view.dirty = true;
+    return;
+  }
   if (!el.dataset.f || !state.active) return;
   const s = state.active.items[+el.dataset.i]?.sets?.[+el.dataset.j];
   if (s) { s[el.dataset.f] = el.value; save(); }
 });
-document.addEventListener('focusin', (e) => { if (e.target.matches('.fld input')) e.target.select(); });
+document.addEventListener('focusin', (e) => { if (e.target.matches('.fld input, .ed input')) e.target.select(); });
 
 /* =========================================================================
    VARMUUSKOPIO
    ========================================================================= */
 async function exportData() {
-  const data = JSON.stringify({ app: 'salitreeni', version: 1, exported: new Date().toISOString(), workouts: state.workouts, choices: state.choices, settings: state.settings }, null, 2);
+  const data = JSON.stringify({ app: 'salitreeni', version: 1, exported: new Date().toISOString(), workouts: state.workouts, choices: state.choices, notes: state.notes, settings: state.settings }, null, 2);
+  const at = Date.now();
+  const done = () => { state.backup = { at, snooze: 0 }; save(); render(); };
   const name = `salitreeni-${new Date().toISOString().slice(0, 10)}.json`;
   const file = new File([data], name, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Salitreeni-varmuuskopio' }); return; } catch (err) { if (err.name === 'AbortError') return; }
+    try { await navigator.share({ files: [file], title: 'Salitreeni-varmuuskopio' }); done(); return; } catch (err) { if (err.name === 'AbortError') return; }
   }
   const link = document.createElement('a');
   link.href = URL.createObjectURL(file);
@@ -1287,6 +1423,7 @@ async function exportData() {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+  done();
 }
 
 $('#importFile').addEventListener('change', async (e) => {
@@ -1297,7 +1434,7 @@ $('#importFile').addEventListener('change', async (e) => {
     const d = JSON.parse(await f.text());
     if (d.app !== 'salitreeni' || !Array.isArray(d.workouts)) throw new Error('format');
     if (!confirm(`Korvataanko nykyiset tiedot (${state.workouts.length} treeniä) varmuuskopiolla (${d.workouts.length} treeniä)?`)) return;
-    state = { workouts: d.workouts, active: null, choices: d.choices || {}, settings: Object.assign({}, DEFAULT.settings, d.settings) };
+    state = { workouts: d.workouts, active: null, choices: d.choices || {}, notes: d.notes || {}, backup: { at: Date.parse(d.exported) || 0, snooze: 0 }, settings: Object.assign({}, DEFAULT.settings, d.settings) };
     save(); clearTimer(); render();
     alert('Tiedot palautettu.');
   } catch {

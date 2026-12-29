@@ -356,3 +356,22 @@ body.has-timer { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)
 .toggle small { display: block; font-size: 13px; color: var(--muted); }
 .rest.bar.over .t-time { font-size: 52px; line-height: 67px; }
 .toggle + .btn { margin-top: 12px; }
+
+/* Muistiinpanot, paikallaan polkeminen, varmuuskopio, treenin korjaus */
+.mynote { display: flex; justify-content: space-between; gap: 10px; width: 100%; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; padding: 9px 12px; margin: 8px 0; border-radius: 10px; border: 1px dashed var(--muted); }
+.mynote span { color: var(--muted); flex: none; }
+.mynote-ed { margin: 8px 0; }
+.mynote-ed textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; resize: none; }
+.stall { border-radius: 12px; padding: 12px; margin: 8px 0; background: var(--surface-2); border-left: 4px solid var(--warn); font-size: 14px; }
+.stall p { margin: 4px 0 10px; }
+.stall > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.stall button { min-height: 44px; padding: 0 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-weight: 700; font-size: 14px; }
+.pick-row small.stall-tag { color: var(--text); font-weight: 700; }
+.stall-tag::before { content: "● "; color: var(--warn); }
+.backup > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.backup .btn { margin: 0; padding: 13px 8px; font-size: 16px; }
+.hist-body .link { margin-right: 16px; min-height: 44px; }
+.ed-set { display: grid; grid-template-columns: 1fr 1fr 1fr 44px; gap: 8px; align-items: end; margin-bottom: 10px; }
+.ed-set small { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+.ed-set input, .ed-set select { width: 100%; box-sizing: border-box; height: 46px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-size: 18px; font-weight: 700; text-align: center; text-align-last: center; }
+.ed-set button { height: 46px; border-radius: 10px; background: var(--surface-2); color: var(--muted); }

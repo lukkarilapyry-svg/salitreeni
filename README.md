@@ -53,3 +53,5 @@ git push -u origin main
 ```bash
 cd ~/"Oma kehitys/salitreeni" && python3 -m http.server 8765
 ```
+
+**Muistutukset ja korjaukset:** etusivu muistuttaa varmuuskopiosta neljän treenin välein. Liikkeille voi kirjoittaa omia muistiinpanoja, ja vanhan treenin tuloksia voi korjata Historia-sivulla. Jos liike ei etene neljään kertaan, sovellus ehdottaa kevennystä tai liikkeen vaihtoa.
